@@ -1,0 +1,1 @@
+- Task 11 · `ab2b692` · Pest 43/43 hijau (AuthTest 12/12) · auth register/login/logout/me + envelope error api/*; tambahan: 401 JSON tanpa header Accept
