@@ -1,0 +1,23 @@
+# secrets & machine-specific
+.env
+local.properties
+
+# backend
+backend/vendor/
+backend/node_modules/
+backend/storage/*.key
+backend/database/*.sqlite
+
+# android
+android/.gradle/
+android/build/
+android/app/build/
+android/.idea/
+*.iml
+*.apk
+*.aab
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
