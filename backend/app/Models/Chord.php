@@ -20,6 +20,9 @@ class Chord extends Model
 {
     use HasFactory;
 
+    /** Nilai enum kolom `difficulty`, sama dengan migrasi. */
+    public const DIFFICULTIES = ['basic', 'intermediate'];
+
     protected $fillable = ['slug', 'name', 'difficulty', 'is_trackable', 'chord_data'];
 
     /** @return array<string, string> */

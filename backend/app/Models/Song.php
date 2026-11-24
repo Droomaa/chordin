@@ -38,4 +38,16 @@ class Song extends Model
     {
         return $this->hasMany(SongChord::class);
     }
+
+    /** Satu-satunya aturan entitlement: lagu premium terkunci bagi user non-premium. */
+    public function isLockedFor(User $user): bool
+    {
+        return $this->is_premium && ! $user->is_premium;
+    }
+
+    /** Varian progresi yang disajikan: lagu premium memakai `original`, lagu free memakai `simple`. */
+    public function chordVariant(): string
+    {
+        return $this->is_premium ? SongChord::VARIANT_ORIGINAL : SongChord::VARIANT_SIMPLE;
+    }
 }
