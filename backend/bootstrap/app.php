@@ -1,6 +1,8 @@
 <?php
 
 use App\Exceptions\ApiErrorRenderer;
+use App\Http\Middleware\EnsureMockSubscriptionEnabled;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,6 +19,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // Klien API tidak selalu mengirim Accept: application/json; jangan arahkan ke rute login web.
         $middleware->redirectGuestsTo(
             fn (Request $request) => $request->is('api/*') ? null : route('login'),
+        );
+
+        // Tanpa ini Laravel mengurutkan auth lebih dulu, sehingga endpoint mock nonaktif menjawab 401, bukan 404.
+        $middleware->prependToPriorityList(
+            before: AuthenticatesRequests::class,
+            prepend: EnsureMockSubscriptionEnabled::class,
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
