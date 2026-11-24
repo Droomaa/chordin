@@ -1,1 +1,2 @@
 - Task 11 · `ab2b692` · Pest 43/43 hijau (AuthTest 12/12) · auth register/login/logout/me + envelope error api/*; tambahan: 401 JSON tanpa header Accept
+- Task 12 · `53b4531` · Pest 67/67 hijau (SongsTest 17/17, ChordsTest 7/7) · GET /songs (paginasi + is_locked), /songs/{id} (varian + 403 PREMIUM_REQUIRED), /chords, /chords/{slug}; Ruling: `difficulty` di luar basic|intermediate → 422 VALIDATION_ERROR (plan tidak menentukan); `q` tidak dibuat (pencarian P1)
