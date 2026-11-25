@@ -385,3 +385,5 @@ Risiko terbesar adalah akurasi tracker, dan milestone M1 dirancang untuk menguji
 - Apakah posisi kamera pada keputusan 2 (kamera depan, landscape, stand 40-60 cm) sesuai kenyataan cara Anda bermain? = kamera depan, portrait
 - HP apa yang dipakai sebagai perangkat uji utama? Ini menentukan target FPS. = sementara masih virtual android dari android studio
 - Berapa batas waktu pengerjaan? Estimasi roadmap mengasumsikan satu developer. 20 hari
+
+Task 2: complete - Android scaffold (Hilt, CameraX, MediaPipe, Retrofit), debug-only cleartext, emulator reaches backend at 10.0.2.2:8000
