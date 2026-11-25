@@ -29,7 +29,7 @@
 - Token disimpan terenkripsi di balik interface `TokenStore`. Cek status deprecation `androidx.security-crypto` saat Task 14; bila deprecated, pakai DataStore dengan enkripsi Keystore.
 - Copy UI: `"Perfect!"`, `"Tangan tidak terlihat. Pastikan tangan dan cahaya cukup."`, `"Terlalu banyak percobaan, coba lagi sebentar."`.
 - Cakupan: hanya P0. P1 (ganti password, pencarian, pemuatan lanjutan, tablatur) dan P2 (F7 Request Lagu, tabel `song_requests`) tidak dikerjakan kecuali ada instruksi baru.
-- Setiap commit message diakhiri dua baris: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` dan `Claude-Session: https://claude.ai/code/session_01LFfhnwcFZ8j7wdPkuBjxJ3`.
+- Trailer commit: Co-Authored-By dengan model yang menjalankan sesi; tanpa Claude-Session.
 - Perintah uji: backend `cd backend && ./vendor/bin/pest --filter <nama>`; Android `cd android && ./gradlew :app:testDebugUnitTest --tests "<FQCN>"`.
 
 ## Review Focus
