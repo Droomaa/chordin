@@ -31,6 +31,12 @@ android {
         )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // MediaPipe tasks-vision hanya menyertakan native lib arm64-v8a. Tanpa filter, emulator x86_64
+        // memasang APK sebagai x86_64 dan HandLandmarker gagal dengan UnsatisfiedLinkError.
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     buildTypes {
