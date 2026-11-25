@@ -7,6 +7,9 @@ object FretGeometry {
     const val MAX_FRET: Int = 5
     const val STRING_COUNT: Int = 6
 
+    /** Setengah lebar band senar pada sumbu v (senar s menempati stringV(s) ± nilai ini). */
+    const val STRING_HALF_BAND: Float = 0.1f
+
     private val scale: Double = 1.0 - 2.0.pow(-MAX_FRET / 12.0)
 
     /** Posisi u fret wire ke-[n]: `(1 - 2^(-n/12)) / (1 - 2^(-5/12))`; 0 = nut, 1 = fret ke-5. */
