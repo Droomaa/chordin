@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:networkSecurityConfig="@xml/network_security_config" />
+        android:networkSecurityConfig="@xml/network_security_config">
+        <!-- Layar spike tracker M1, hanya build debug. -->
+        <activity
+            android:name=".ui.learn.SpikeTrackerActivity"
+            android:exported="true"
+            android:label="ChordIn Spike"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.ChordIn">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
 </manifest>
