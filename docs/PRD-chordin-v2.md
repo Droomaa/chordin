@@ -8,18 +8,18 @@ ChordIn v2 mengunci MVP ke satu skenario yang bisa dibuktikan: pemula gitar mena
 
 Keputusan di bawah saya tetapkan sendiri karena pertanyaan posisi kamera belum terjawab. Semuanya bisa diubah lewat komentar, dan perubahan itu akan merambat ke skema data dan roadmap.
 
-| # | Keputusan | Alasan |
-| --- | --- | --- |
-| 1 | Instrumen MVP: gitar saja. Piano masuk Fase 2. | PRD lama menyebut piano tetapi tidak ada spesifikasinya. Fokus menekan risiko computer vision. |
-| 2 | Posisi kamera: kamera depan HP, portrait, di stand 40-60 cm di depan pemain, fretboard masuk frame dan preview di-mirror. Orientasi fretboard ditentukan oleh kalibrasi. | Pemain bisa melihat layar sambil bermain, dan jari terlihat dari atas senar. |
-| 3 | Pemetaan fretboard: kalibrasi 4 titik per sesi. Target chord disimpan sebagai (senar, fret), bukan x/y layar. | MediaPipe hanya mendeteksi tangan, bukan fretboard. |
-| 4 | Tracker mencakup chord open pada fret 0-5. Chord barre tampil di library tetapi tidak dievaluasi kamera. | Ujung jari adalah satu titik, jadi jari yang menekan banyak senar tidak bisa dinilai andal. |
-| 5 | Klaim akurasi diturunkan menjadi "perkiraan posisi". Target awal: benar terdeteksi minimal 80%, salah terdeteksi benar maksimal 10%. | Koordinat z MediaPipe relatif terhadap pergelangan tangan, dan jari sering tertutup. Target divalidasi di milestone M1. |
-| 6 | Auth memakai Laravel Sanctum personal access token, bukan JWT. Token kedaluwarsa 30 hari, logout mencabut token di server. | Sanctum tidak menerbitkan JWT. Satu mekanisme lebih sederhana. |
-| 7 | Hak akses premium divalidasi di backend (403 `PREMIUM_REQUIRED`). UI hanya mencerminkan. | Client Android bisa dimanipulasi. |
-| 8 | Room dihapus dari MVP. Token disimpan terenkripsi, tema di DataStore. | Tidak ada kebutuhan cache offline di MVP. |
-| 9 | Konten: seeder 30 lagu (metadata), minimal 10 lagu dengan urutan chord lengkap. | Cukup untuk demo daftar lagu populer dalam batas 20 hari; sisa konten menyusul. |
-| 10 | Benefit premium: chord original, tablatur teks, dan Request Lagu (form sederhana). | Ketiganya disebut di PRD lama, kini masing-masing punya spesifikasi. |
+| #   | Keputusan                                                                                                                                                                | Alasan                                                                                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 1   | Instrumen MVP: gitar saja. Piano masuk Fase 2.                                                                                                                           | PRD lama menyebut piano tetapi tidak ada spesifikasinya. Fokus menekan risiko computer vision.                          |
+| 2   | Posisi kamera: kamera depan HP, portrait, di stand 40-60 cm di depan pemain, fretboard masuk frame dan preview di-mirror. Orientasi fretboard ditentukan oleh kalibrasi. | Pemain bisa melihat layar sambil bermain, dan jari terlihat dari atas senar.                                            |
+| 3   | Pemetaan fretboard: kalibrasi 4 titik per sesi. Target chord disimpan sebagai (senar, fret), bukan x/y layar.                                                            | MediaPipe hanya mendeteksi tangan, bukan fretboard.                                                                     |
+| 4   | Tracker mencakup chord open pada fret 0-5. Chord barre tampil di library tetapi tidak dievaluasi kamera.                                                                 | Ujung jari adalah satu titik, jadi jari yang menekan banyak senar tidak bisa dinilai andal.                             |
+| 5   | Klaim akurasi diturunkan menjadi "perkiraan posisi". Target awal: benar terdeteksi minimal 80%, salah terdeteksi benar maksimal 10%.                                     | Koordinat z MediaPipe relatif terhadap pergelangan tangan, dan jari sering tertutup. Target divalidasi di milestone M1. |
+| 6   | Auth memakai Laravel Sanctum personal access token, bukan JWT. Token kedaluwarsa 30 hari, logout mencabut token di server.                                               | Sanctum tidak menerbitkan JWT. Satu mekanisme lebih sederhana.                                                          |
+| 7   | Hak akses premium divalidasi di backend (403 `PREMIUM_REQUIRED`). UI hanya mencerminkan.                                                                                 | Client Android bisa dimanipulasi.                                                                                       |
+| 8   | Room dihapus dari MVP. Token disimpan terenkripsi, tema di DataStore.                                                                                                    | Tidak ada kebutuhan cache offline di MVP.                                                                               |
+| 9   | Konten: seeder 30 lagu (metadata), minimal 10 lagu dengan urutan chord lengkap.                                                                                          | Cukup untuk demo daftar lagu populer dalam batas 20 hari; sisa konten menyusul.                                         |
+| 10  | Benefit premium: chord original, tablatur teks, dan Request Lagu (form sederhana).                                                                                       | Ketiganya disebut di PRD lama, kini masing-masing punya spesifikasi.                                                    |
 
 **Pembaruan 20 November 2026:** posisi kamera dikonfirmasi portrait, perangkat uji sementara emulator Android Studio, dan batas waktu 20 hari. Cakupan (bagian Ruang lingkup MVP), roadmap, dan setup disesuaikan.
 
@@ -43,15 +43,15 @@ ChordIn membantu pemula gitar otodidak memeriksa posisi jari chord open lewat ka
 
 **Metrik keberhasilan** (target awal, direvisi setelah milestone M1):
 
-| Metrik | Target | Cara ukur |
-| --- | --- | --- |
-| Posisi benar terdeteksi benar | minimal 80% | Dataset uji bagian Pengujian, per chord |
-| Posisi salah terdeteksi benar (false positive) | maksimal 10% | Dataset yang sama, posisi sengaja salah |
-| Frame rate preview kamera | minimal 30 FPS | Profiler di HP fisik; di emulator hanya dicatat |
-| Frame rate analisis MediaPipe | minimal 15 FPS | Counter di `HandTracker` |
-| Latensi dari jari bergerak ke indikator berubah | maksimal 200 ms | Rekaman layar 60 FPS, hitung frame |
-| Waktu kalibrasi 4 titik | maksimal 60 detik | 5 percobaan manual |
-| Auto-login sampai Home di LAN | maksimal 3 detik | Stopwatch, 5 percobaan |
+| Metrik                                          | Target            | Cara ukur                                       |
+| ----------------------------------------------- | ----------------- | ----------------------------------------------- |
+| Posisi benar terdeteksi benar                   | minimal 80%       | Dataset uji bagian Pengujian, per chord         |
+| Posisi salah terdeteksi benar (false positive)  | maksimal 10%      | Dataset yang sama, posisi sengaja salah         |
+| Frame rate preview kamera                       | minimal 30 FPS    | Profiler di HP fisik; di emulator hanya dicatat |
+| Frame rate analisis MediaPipe                   | minimal 15 FPS    | Counter di `HandTracker`                        |
+| Latensi dari jari bergerak ke indikator berubah | maksimal 200 ms   | Rekaman layar 60 FPS, hitung frame              |
+| Waktu kalibrasi 4 titik                         | maksimal 60 detik | 5 percobaan manual                              |
+| Auto-login sampai Home di LAN                   | maksimal 3 detik  | Stopwatch, 5 percobaan                          |
 
 ## Persona dan alur pengguna
 
@@ -74,20 +74,20 @@ MVP mencakup tujuh fitur (F1-F7, rinciannya di bagian Spesifikasi fitur), tiga t
 
 Katalog chord yang di-seed. Fingering ditulis dari senar 6 (E rendah) ke senar 1 (E tinggi); x berarti senar tidak dimainkan.
 
-| Chord | Tingkat | Fingering | Dilacak kamera |
-| --- | --- | --- | --- |
-| C | Basic | x32010 | Ya |
-| G | Basic | 320003 | Ya |
-| D | Basic | xx0232 | Ya |
-| A | Basic | x02220 | Ya |
-| E | Basic | 022100 | Ya |
-| Am | Basic | x02210 | Ya |
-| Em | Basic | 022000 | Ya |
-| Dm | Basic | xx0231 | Ya |
-| G7 | Intermediate | 320001 | Ya |
-| C7 | Intermediate | x32310 | Ya |
-| F | Intermediate | 133211 | Tidak (barre) |
-| Bm | Intermediate | x24432 | Tidak (barre) |
+| Chord | Tingkat      | Fingering | Dilacak kamera |
+| ----- | ------------ | --------- | -------------- |
+| C     | Basic        | x32010    | Ya             |
+| G     | Basic        | 320003    | Ya             |
+| D     | Basic        | xx0232    | Ya             |
+| A     | Basic        | x02220    | Ya             |
+| E     | Basic        | 022100    | Ya             |
+| Am    | Basic        | x02210    | Ya             |
+| Em    | Basic        | 022000    | Ya             |
+| Dm    | Basic        | xx0231    | Ya             |
+| G7    | Intermediate | 320001    | Ya             |
+| C7    | Intermediate | x32310    | Ya             |
+| F     | Intermediate | 133211    | Tidak (barre)  |
+| Bm    | Intermediate | x24432    | Tidak (barre)  |
 
 Chord Library gratis sepenuhnya. Pembatasan premium hanya berlaku pada chord original lagu, tablatur, dan Request Lagu.
 
@@ -95,11 +95,11 @@ Chord Library gratis sepenuhnya. Pembatasan premium hanya berlaku pada chord ori
 
 Batas 20 hari untuk satu developer jauh lebih pendek dari estimasi awal sekitar 11 minggu, jadi cakupan dibagi tiga tingkat. P0 wajib selesai, P1 dikerjakan hanya bila ada sisa waktu, P2 ditunda. Dalam rincian fitur, kriteria pencarian, pemuatan lanjutan, detail premium dengan tablatur, ganti password, dan F7 mengikuti tingkat di tabel ini.
 
-| Tingkat | Isi | Catatan |
-| --- | --- | --- |
-| P0 | F1 autentikasi, F2 Home (daftar lagu, label Free dan Premium, lagu terkunci membuka Subscribe), F3 Chord Library, F4 Belajar Chord (mode chord tunggal dan mode lagu), F5 Subscribe mock, F6 (profil, log out, tema) | Lagu premium untuk user premium membuka Belajar Chord dengan chord varian original, chord non-trackable dilewati. Home memuat satu halaman 30 lagu. Backend hanya endpoint yang dibutuhkan P0. |
-| P1 | Ganti password, pencarian lagu, pemuatan lanjutan, detail lagu premium dengan tablatur teks | Dikerjakan hanya di hari 18-20 bila M5 selesai lebih awal. |
-| P2 | F7 Request Lagu | Ditunda sampai setelah 20 hari. Tabel `song_requests` belum dibuat. |
+| Tingkat | Isi                                                                                                                                                                                                                  | Catatan                                                                                                                                                                                        |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0      | F1 autentikasi, F2 Home (daftar lagu, label Free dan Premium, lagu terkunci membuka Subscribe), F3 Chord Library, F4 Belajar Chord (mode chord tunggal dan mode lagu), F5 Subscribe mock, F6 (profil, log out, tema) | Lagu premium untuk user premium membuka Belajar Chord dengan chord varian original, chord non-trackable dilewati. Home memuat satu halaman 30 lagu. Backend hanya endpoint yang dibutuhkan P0. |
+| P1      | Ganti password, pencarian lagu, pemuatan lanjutan, detail lagu premium dengan tablatur teks                                                                                                                          | Dikerjakan hanya di hari 18-20 bila M5 selesai lebih awal.                                                                                                                                     |
+| P2      | F7 Request Lagu                                                                                                                                                                                                      | Ditunda sampai setelah 20 hari. Tabel `song_requests` belum dibuat.                                                                                                                            |
 
 ## Arsitektur dan tech stack
 
@@ -109,16 +109,16 @@ Seluruh computer vision berjalan di HP; server hanya menyimpan akun, konten, dan
 
 Kamera, MediaPipe, dan evaluator memberi umpan balik tanpa jaringan; Retrofit hanya memanggil API untuk akun, lagu, dan chord.
 
-| Lapisan | Pilihan | Catatan |
-| --- | --- | --- |
-| Bahasa dan UI | Kotlin, Jetpack Compose, Navigation Compose | Satu modul Android dengan paket `data`, `domain`, `ui`, `vision` |
-| State dan DI | ViewModel, StateFlow, Coroutines, Hilt | Hilt adalah keputusan saya, bukan dari PRD lama |
-| Kamera | CameraX (`Preview` dan `ImageAnalysis`) | Analisis di executor satu thread |
-| AI di perangkat | MediaPipe Tasks Vision, `HandLandmarker` | Model `hand_landmarker.task` di assets |
-| Jaringan | Retrofit, OkHttp, kotlinx.serialization | Base URL dari `BuildConfig` |
-| Penyimpanan lokal | DataStore (tema), penyimpanan terenkripsi (token) | Room dihapus dari MVP |
-| Backend | PHP, Laravel 11 atau lebih baru, Sanctum | Berjalan di Laragon |
-| Database dan alat | MySQL, HeidiSQL, Postman | Skema ada di bagian Model data |
+| Lapisan           | Pilihan                                           | Catatan                                                          |
+| ----------------- | ------------------------------------------------- | ---------------------------------------------------------------- |
+| Bahasa dan UI     | Kotlin, Jetpack Compose, Navigation Compose       | Satu modul Android dengan paket `data`, `domain`, `ui`, `vision` |
+| State dan DI      | ViewModel, StateFlow, Coroutines, Hilt            | Hilt adalah keputusan saya, bukan dari PRD lama                  |
+| Kamera            | CameraX (`Preview` dan `ImageAnalysis`)           | Analisis di executor satu thread                                 |
+| AI di perangkat   | MediaPipe Tasks Vision, `HandLandmarker`          | Model `hand_landmarker.task` di assets                           |
+| Jaringan          | Retrofit, OkHttp, kotlinx.serialization           | Base URL dari `BuildConfig`                                      |
+| Penyimpanan lokal | DataStore (tema), penyimpanan terenkripsi (token) | Room dihapus dari MVP                                            |
+| Backend           | PHP, Laravel 11 atau lebih baru, Sanctum          | Berjalan di Laragon                                              |
+| Database dan alat | MySQL, HeidiSQL, Postman                          | Skema ada di bagian Model data                                   |
 
 ## Desain computer vision
 
@@ -138,23 +138,23 @@ Chord dinilai di ruang fretboard (senar, fret), bukan di piksel layar, dan kalib
 **Ruang fretboard.** u = 0 di nut dan u = 1 di fret wire ke-5, dengan jarak fret mengikuti rumus skala gitar, d(n) = 1 - 2^(-n/12), dinormalisasi oleh d(5). v = 0 di senar 6 dan v = 1 di senar 1, senar s berpusat di v = (6 - s) / 5. Sel target fret n adalah interval antar fret wire n-1 dan n:
 
 | Fret | Batas u (awal - akhir) | Pusat u |
-| --- | --- | --- |
-| 1 | 0.000 - 0.224 | 0.112 |
-| 2 | 0.224 - 0.435 | 0.329 |
-| 3 | 0.435 - 0.634 | 0.535 |
-| 4 | 0.634 - 0.822 | 0.728 |
-| 5 | 0.822 - 1.000 | 0.911 |
+| ---- | ---------------------- | ------- |
+| 1    | 0.000 - 0.224          | 0.112   |
+| 2    | 0.224 - 0.435          | 0.329   |
+| 3    | 0.435 - 0.634          | 0.535   |
+| 4    | 0.634 - 0.822          | 0.728   |
+| 5    | 0.822 - 1.000          | 0.911   |
 
 Sebuah ujung jari dianggap tepat jika berada di dalam sel targetnya yang diperlebar margin. Fret 0 (senar open) tidak dievaluasi.
 
 **Konstanta awal** (disetel pada milestone M1, disimpan di satu file `TrackerConfig`):
 
-| Konstanta | Nilai awal | Arti |
-| --- | --- | --- |
-| `CELL_MARGIN` | 0.2 | Pelebaran sel target, sebagai fraksi ukuran sel |
-| `HOLD_FRAMES` | 10 | Frame berturut-turut yang harus tepat sebelum "Perfect!" |
-| `EMA_ALPHA` | 0.4 | Penghalusan posisi ujung jari antar frame |
-| `MIN_HAND_CONFIDENCE` | 0.5 | Batas keyakinan deteksi tangan MediaPipe |
+| Konstanta             | Nilai awal | Arti                                                     |
+| --------------------- | ---------- | -------------------------------------------------------- |
+| `CELL_MARGIN`         | 0.2        | Pelebaran sel target, sebagai fraksi ukuran sel          |
+| `HOLD_FRAMES`         | 10         | Frame berturut-turut yang harus tepat sebelum "Perfect!" |
+| `EMA_ALPHA`           | 0.4        | Penghalusan posisi ujung jari antar frame                |
+| `MIN_HAND_CONFIDENCE` | 0.5        | Batas keyakinan deteksi tangan MediaPipe                 |
 
 **Status per jari:** CORRECT (hijau, di dalam sel target), WRONG (merah, di atas fretboard tetapi di luar sel target), MISSING (abu-abu, jari tidak terdeteksi atau di luar area fretboard). "Perfect!" muncul saat semua jari yang dibutuhkan CORRECT selama `HOLD_FRAMES` frame berturut-turut. Satu frame tanpa tangan mengulang hitungan.
 
@@ -164,16 +164,16 @@ Sebuah ujung jari dianggap tepat jika berada di dalam sel targetnya yang diperle
 
 Skema MySQL terdiri dari lima tabel buatan sendiri ditambah tabel token bawaan Sanctum. Nama jari dan warna overlay adalah konstanta di aplikasi Android, jadi tidak disimpan per chord.
 
-| Tabel | Kolom | Catatan |
-| --- | --- | --- |
-| `users` | `id`, `name`, `email` (unik), `password` (bcrypt), `is_premium` (bool, default false), `premium_activated_at` (nullable), timestamps | Status premium dibaca server pada tiap request |
-| `personal_access_tokens` | Bawaan Sanctum | `expires_at` diisi 30 hari saat login |
-| `chords` | `id`, `slug` (unik), `name`, `difficulty` (basic atau intermediate), `is_trackable` (bool), `chord_data` (JSON), timestamps | Gambar chord di Library digambar dari `chord_data`, tanpa file gambar |
-| `songs` | `id`, `title`, `artist`, `popularity_rank` (unik, 1-100), `is_premium` (bool), `capo` (tinyint, default 0), `tablature` (text, nullable), timestamps | `tablature` hanya terisi untuk lagu premium |
-| `song_chords` | `id`, `song_id`, `chord_id`, `position` (mulai 1), `variant` (simple atau original), `label` (nullable) | Unik pada (`song_id`, `variant`, `position`). Lagu free hanya punya `simple`, lagu premium punya `original` |
-| `song_requests` | `id`, `user_id`, `title`, `artist`, `note` (nullable), `status` (pending atau reviewed, default pending), timestamps | Hanya dibuat oleh user premium |
+| Tabel                    | Kolom                                                                                                                                                | Catatan                                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `users`                  | `id`, `name`, `email` (unik), `password` (bcrypt), `is_premium` (bool, default false), `premium_activated_at` (nullable), timestamps                 | Status premium dibaca server pada tiap request                                                              |
+| `personal_access_tokens` | Bawaan Sanctum                                                                                                                                       | `expires_at` diisi 30 hari saat login                                                                       |
+| `chords`                 | `id`, `slug` (unik), `name`, `difficulty` (basic atau intermediate), `is_trackable` (bool), `chord_data` (JSON), timestamps                          | Gambar chord di Library digambar dari `chord_data`, tanpa file gambar                                       |
+| `songs`                  | `id`, `title`, `artist`, `popularity_rank` (unik, 1-100), `is_premium` (bool), `capo` (tinyint, default 0), `tablature` (text, nullable), timestamps | `tablature` hanya terisi untuk lagu premium                                                                 |
+| `song_chords`            | `id`, `song_id`, `chord_id`, `position` (mulai 1), `variant` (simple atau original), `label` (nullable)                                              | Unik pada (`song_id`, `variant`, `position`). Lagu free hanya punya `simple`, lagu premium punya `original` |
+| `song_requests`          | `id`, `user_id`, `title`, `artist`, `note` (nullable), `status` (pending atau reviewed, default pending), timestamps                                 | Hanya dibuat oleh user premium                                                                              |
 
-**Format ****chord_data**** v1.** Contoh C Major (x32010). Daftar jari yang dibutuhkan diturunkan dari senar berstatus `fretted`; nomor jari 1 telunjuk, 2 tengah, 3 manis, 4 kelingking.
+**Format \*\***chord_data\***\* v1.** Contoh C Major (x32010). Daftar jari yang dibutuhkan diturunkan dari senar berstatus `fretted`; nomor jari 1 telunjuk, 2 tengah, 3 manis, 4 kelingking.
 
 ```json
 {
@@ -202,20 +202,20 @@ Skema MySQL terdiri dari lima tabel buatan sendiri ditambah tabel token bawaan S
 
 Semua endpoint berada di bawah `/api/v1`, berformat JSON, dan memakai header `Authorization: Bearer <token>` kecuali dua endpoint auth publik. Respons sukses berbentuk `{"data": ..., "meta": ...}`. Respons gagal berbentuk `{"message": "...", "code": "...", "errors": {"field": ["..."]}}`.
 
-| Method dan path | Akses | Fungsi | Sukses | Gagal |
-| --- | --- | --- | --- | --- |
-| `POST /auth/register` | Publik | Body: `name`, `email`, `password`, `password_confirmation`. Mengembalikan user dan token. | 201 | 422 |
-| `POST /auth/login` | Publik, 5 percobaan per menit | Body: `email`, `password`. Mengembalikan user dan token. | 200 | 401 `INVALID_CREDENTIALS`, 429 |
-| `POST /auth/logout` | Token | Mencabut token yang dipakai. | 204 | 401 |
-| `GET /me` | Token | `id`, `name`, `email`, `is_premium`. | 200 | 401 |
-| `PUT /me/password` | Token | Body: `current_password`, `password`, `password_confirmation`. Token lain milik user dicabut. | 204 | 422 |
-| `GET /songs` | Token | Query `page`, `per_page` (default 20, maksimal 50), `q`. Tiap item: `id`, `title`, `artist`, `popularity_rank`, `is_premium`, `is_locked`. | 200 | 401 |
-| `GET /songs/{id}` | Token | Lagu free: chord varian `simple`. Lagu premium untuk user premium: varian `original`, `capo`, `tablature`. | 200 | 403 `PREMIUM_REQUIRED`, 404 |
-| `GET /chords` | Token | Query `difficulty`. Mengembalikan `slug`, `name`, `difficulty`, `is_trackable`, `chord_data`. | 200 | 401 |
-| `GET /chords/{slug}` | Token | Detail satu chord. | 200 | 404 |
-| `POST /subscription/mock-upgrade` | Token | Mengubah `is_premium` menjadi true. Aktif hanya bila `MOCK_SUBSCRIPTION=true`. | 200 | 404 jika nonaktif |
-| `POST /subscription/mock-downgrade` | Token | Mengembalikan `is_premium` ke false untuk pengujian. Aturan aktif sama. | 200 | 404 jika nonaktif |
-| `POST /song-requests` | Token, premium | Body: `title` (wajib, maksimal 150), `artist` (wajib, maksimal 100), `note` (maksimal 500). | 201 | 403 `PREMIUM_REQUIRED`, 422 |
+| Method dan path                     | Akses                         | Fungsi                                                                                                                                     | Sukses | Gagal                          |
+| ----------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------ |
+| `POST /auth/register`               | Publik                        | Body: `name`, `email`, `password`, `password_confirmation`. Mengembalikan user dan token.                                                  | 201    | 422                            |
+| `POST /auth/login`                  | Publik, 5 percobaan per menit | Body: `email`, `password`. Mengembalikan user dan token.                                                                                   | 200    | 401 `INVALID_CREDENTIALS`, 429 |
+| `POST /auth/logout`                 | Token                         | Mencabut token yang dipakai.                                                                                                               | 204    | 401                            |
+| `GET /me`                           | Token                         | `id`, `name`, `email`, `is_premium`.                                                                                                       | 200    | 401                            |
+| `PUT /me/password`                  | Token                         | Body: `current_password`, `password`, `password_confirmation`. Token lain milik user dicabut.                                              | 204    | 422                            |
+| `GET /songs`                        | Token                         | Query `page`, `per_page` (default 20, maksimal 50), `q`. Tiap item: `id`, `title`, `artist`, `popularity_rank`, `is_premium`, `is_locked`. | 200    | 401                            |
+| `GET /songs/{id}`                   | Token                         | Lagu free: chord varian `simple`. Lagu premium untuk user premium: varian `original`, `capo`, `tablature`.                                 | 200    | 403 `PREMIUM_REQUIRED`, 404    |
+| `GET /chords`                       | Token                         | Query `difficulty`. Mengembalikan `slug`, `name`, `difficulty`, `is_trackable`, `chord_data`.                                              | 200    | 401                            |
+| `GET /chords/{slug}`                | Token                         | Detail satu chord.                                                                                                                         | 200    | 404                            |
+| `POST /subscription/mock-upgrade`   | Token                         | Mengubah `is_premium` menjadi true. Aktif hanya bila `MOCK_SUBSCRIPTION=true`.                                                             | 200    | 404 jika nonaktif              |
+| `POST /subscription/mock-downgrade` | Token                         | Mengembalikan `is_premium` ke false untuk pengujian. Aturan aktif sama.                                                                    | 200    | 404 jika nonaktif              |
+| `POST /song-requests`               | Token, premium                | Body: `title` (wajib, maksimal 150), `artist` (wajib, maksimal 100), `note` (maksimal 500).                                                | 201    | 403 `PREMIUM_REQUIRED`, 422    |
 
 `is_locked` bernilai true bila lagu premium dan user belum premium; aplikasi memakainya untuk menampilkan label dan mengarahkan ke Subscribe. Kode error yang dipakai: `VALIDATION_ERROR`, `INVALID_CREDENTIALS`, `UNAUTHENTICATED`, `PREMIUM_REQUIRED`, `NOT_FOUND`, `TOO_MANY_REQUESTS`.
 
@@ -273,31 +273,31 @@ Setiap fitur dianggap selesai bila seluruh acceptance criteria-nya lulus.
 
 ## Non-functional requirements dan penanganan error
 
-| Area | Persyaratan |
-| --- | --- |
-| Performa | Seluruh kerja MediaPipe berjalan di background thread (Coroutines). Preview minimal 30 FPS, analisis minimal 15 FPS, latensi umpan balik maksimal 200 ms, diukur di HP fisik (emulator hanya dicatat). Overlay digambar dari satu `TrackerState`. |
-| Konektivitas lokal | Base URL dibaca dari `local.properties` (`api.base.url`) ke `BuildConfig`, sehingga berganti tanpa mengubah kode. Timeout Retrofit: connect 10 detik, read 15 detik. |
-| Privasi kamera | Tidak ada gambar atau video yang dikirim ke backend, ditulis ke storage, atau dicatat di log. Semua inferensi terjadi di memori HP. |
-| Keamanan | Password di-hash bcrypt. Token kedaluwarsa 30 hari. Login dibatasi 5 percobaan per menit. Hak premium dicek server. HTTP cleartext hanya diizinkan pada build debug. |
-| Penyimpanan token | Penyimpanan terenkripsi. Status deprecation `androidx.security-crypto` dicek saat implementasi; fallback: DataStore dengan enkripsi Keystore. |
-| Kompatibilitas | Android min SDK 26. Seluruh layar portrait, termasuk Belajar Chord. |
-| Aksesibilitas | Status jari tidak hanya berupa warna: ikon dan teks menyertai hijau, merah, abu-abu. |
+| Area               | Persyaratan                                                                                                                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Performa           | Seluruh kerja MediaPipe berjalan di background thread (Coroutines). Preview minimal 30 FPS, analisis minimal 15 FPS, latensi umpan balik maksimal 200 ms, diukur di HP fisik (emulator hanya dicatat). Overlay digambar dari satu `TrackerState`. |
+| Konektivitas lokal | Base URL dibaca dari `local.properties` (`api.base.url`) ke `BuildConfig`, sehingga berganti tanpa mengubah kode. Timeout Retrofit: connect 10 detik, read 15 detik.                                                                              |
+| Privasi kamera     | Tidak ada gambar atau video yang dikirim ke backend, ditulis ke storage, atau dicatat di log. Semua inferensi terjadi di memori HP.                                                                                                               |
+| Keamanan           | Password di-hash bcrypt. Token kedaluwarsa 30 hari. Login dibatasi 5 percobaan per menit. Hak premium dicek server. HTTP cleartext hanya diizinkan pada build debug.                                                                              |
+| Penyimpanan token  | Penyimpanan terenkripsi. Status deprecation `androidx.security-crypto` dicek saat implementasi; fallback: DataStore dengan enkripsi Keystore.                                                                                                     |
+| Kompatibilitas     | Android min SDK 26. Seluruh layar portrait, termasuk Belajar Chord.                                                                                                                                                                               |
+| Aksesibilitas      | Status jari tidak hanya berupa warna: ikon dan teks menyertai hijau, merah, abu-abu.                                                                                                                                                              |
 
 **Penanganan error:**
 
-| Kondisi | Perilaku aplikasi |
-| --- | --- |
-| Tangan tidak terdeteksi atau cahaya terlalu redup | Semua jari MISSING, tampil teks "Tangan tidak terlihat. Pastikan tangan dan cahaya cukup." |
-| Belum kalibrasi | Tombol Mulai nonaktif. |
-| Izin kamera ditolak | Sesuai F4: penjelasan, coba lagi, atau tombol ke pengaturan. |
-| Delegate GPU gagal | Otomatis memakai CPU dan mencatat peringatan. |
-| File model MediaPipe tidak ditemukan | Layar error yang jelas, aplikasi tidak crash. |
-| API tidak terjangkau | Pesan koneksi dan tombol coba lagi. Pada build debug, base URL yang dipakai ikut ditampilkan. |
-| 401 | Hapus token, buka Login. |
-| 403 `PREMIUM_REQUIRED` | Buka Subscribe. |
-| 422 | Tampilkan error di field terkait. |
-| 429 | "Terlalu banyak percobaan, coba lagi sebentar." |
-| 5xx | Pesan umum dan tombol coba lagi. |
+| Kondisi                                           | Perilaku aplikasi                                                                             |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Tangan tidak terdeteksi atau cahaya terlalu redup | Semua jari MISSING, tampil teks "Tangan tidak terlihat. Pastikan tangan dan cahaya cukup."    |
+| Belum kalibrasi                                   | Tombol Mulai nonaktif.                                                                        |
+| Izin kamera ditolak                               | Sesuai F4: penjelasan, coba lagi, atau tombol ke pengaturan.                                  |
+| Delegate GPU gagal                                | Otomatis memakai CPU dan mencatat peringatan.                                                 |
+| File model MediaPipe tidak ditemukan              | Layar error yang jelas, aplikasi tidak crash.                                                 |
+| API tidak terjangkau                              | Pesan koneksi dan tombol coba lagi. Pada build debug, base URL yang dipakai ikut ditampilkan. |
+| 401                                               | Hapus token, buka Login.                                                                      |
+| 403 `PREMIUM_REQUIRED`                            | Buka Subscribe.                                                                               |
+| 422                                               | Tampilkan error di field terkait.                                                             |
+| 429                                               | "Terlalu banyak percobaan, coba lagi sebentar."                                               |
+| 5xx                                               | Pesan umum dan tombol coba lagi.                                                              |
 
 ## Strategi pengujian dan validasi akurasi
 
@@ -305,12 +305,12 @@ Logika yang paling berisiko (pemetaan fretboard dan evaluasi chord) ditulis seba
 
 **Perangkat uji.** Sementara memakai emulator Android Studio dengan webcam laptop sebagai kamera depan. Emulator dipakai untuk fungsi dan akurasi posisi, tetapi tidak mewakili FPS HP sungguhan, dan delegate GPU bisa tidak tersedia sehingga jatuh ke CPU. Target FPS baru dinyatakan lulus setelah diukur di HP fisik; sampai saat itu hanya dicatat.
 
-| Lapisan | Alat | Yang diuji |
-| --- | --- | --- |
-| Backend | Pest atau PHPUnit, feature test | Register, login, logout, auto-login (`/me`), ganti password, akses lagu Free, Premium, dan terkunci, flag mock subscription, Request Lagu, validasi `chord_data` pada seeder |
-| Android, unit JVM | JUnit | `FretboardMapper` (titik kalibrasi ke (u, v) yang diharapkan), `ChordEvaluator` (semua benar, satu salah, ada yang hilang, hitungan `HOLD_FRAMES` mengulang saat tangan hilang), routing auto-login untuk respons 200, 401, dan gagal jaringan |
-| Android, UI | Compose test | Subscribe tersembunyi untuk user premium, lagu terkunci membuka Subscribe, toggle tema |
-| Manual | Daftar periksa | Izin kamera, rotasi layar, aplikasi ke background lalu kembali, WiFi terputus saat login |
+| Lapisan           | Alat                            | Yang diuji                                                                                                                                                                                                                                     |
+| ----------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend           | Pest atau PHPUnit, feature test | Register, login, logout, auto-login (`/me`), ganti password, akses lagu Free, Premium, dan terkunci, flag mock subscription, Request Lagu, validasi `chord_data` pada seeder                                                                   |
+| Android, unit JVM | JUnit                           | `FretboardMapper` (titik kalibrasi ke (u, v) yang diharapkan), `ChordEvaluator` (semua benar, satu salah, ada yang hilang, hitungan `HOLD_FRAMES` mengulang saat tangan hilang), routing auto-login untuk respons 200, 401, dan gagal jaringan |
+| Android, UI       | Compose test                    | Subscribe tersembunyi untuk user premium, lagu terkunci membuka Subscribe, toggle tema                                                                                                                                                         |
+| Manual            | Daftar periksa                  | Izin kamera, rotasi layar, aplikasi ke background lalu kembali, WiFi terputus saat login                                                                                                                                                       |
 
 **Validasi akurasi tracker** (dikerjakan di M1, diulang di M5):
 
@@ -331,11 +331,11 @@ Proyek berupa satu repositori dengan tiga folder: `backend/` (Laravel), `android
 5. Windows Firewall: izinkan koneksi masuk TCP 8000 pada jaringan privat.
 6. Android: isi `api.base.url` di `local.properties`, yang tidak ikut di-commit.
 
-| Perangkat | Nilai `api.base.url` |
-| --- | --- |
-| HP fisik, WiFi sama dengan PC | `http://<IPv4 PC>:8000/api/v1/` |
-| HP fisik, kabel USB | `http://localhost:8000/api/v1/` setelah `adb reverse tcp:8000 tcp:8000` |
-| Emulator | `http://10.0.2.2:8000/api/v1/` |
+| Perangkat                     | Nilai `api.base.url`                                                    |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| HP fisik, WiFi sama dengan PC | `http://<IPv4 PC>:8000/api/v1/`                                         |
+| HP fisik, kabel USB           | `http://localhost:8000/api/v1/` setelah `adb reverse tcp:8000 tcp:8000` |
+| Emulator                      | `http://10.0.2.2:8000/api/v1/`                                          |
 
 1. Android 9 ke atas memblokir HTTP cleartext. Tambahkan `network_security_config.xml` di `src/debug/res/xml/` dan rujuk dari manifest build debug saja.
 2. Impor koleksi Postman dari `docs/postman/` untuk memverifikasi semua endpoint sebelum UI dikerjakan.
@@ -352,28 +352,28 @@ Tujuh milestone berurutan dalam 20 hari untuk satu developer, dengan dua gerbang
 
 M1 dan M5 adalah gerbang: pekerjaan berikutnya tidak dimulai sebelum akurasi tracker diverifikasi.
 
-| Milestone | Hasil yang diserahkan | Kriteria selesai |
-| --- | --- | --- |
-| M0 | Monorepo `backend/`, `android/`, `docs/`. Laravel dan proyek Android kosong berjalan. | Emulator dapat membuka halaman Laravel lewat base URL 10.0.2.2. |
-| M1 | Layar kamera dengan MediaPipe dan overlay 21 titik, kalibrasi 4 titik, `FretboardMapper`, `ChordEvaluator`, `LandmarkRecorder`, hasil validasi akurasi tertulis. | Target akurasi pada 8 chord dasar tercapai di emulator, atau keputusan revisi dicatat. |
-| M2 | Semua endpoint pada bagian API, seeder 12 chord dan 30 lagu, koleksi Postman, tes backend. | Seluruh tes backend lulus dan tiap endpoint terverifikasi di Postman. |
-| M3 | Navigasi, tema Light dan Dark, F1 autentikasi, F5 Subscribe, F6 Profile. | Register, login, auto-login, logout, dan upgrade mock berjalan di emulator. |
-| M4 | F2 Home, F3 Chord Library. | Daftar lagu tampil dan lagu terkunci membuka Subscribe. |
-| M5 | F4 terhubung ke mode lagu dan chord tunggal, layar selesai. | Validasi akurasi diulang dan lolos. Alur Free dan Premium berjalan end-to-end. |
-| M6 | Error state lengkap, daftar periksa manual, dokumentasi setup. | Seluruh acceptance criteria tingkat P0 lulus dan demo berjalan tanpa crash. |
+| Milestone | Hasil yang diserahkan                                                                                                                                            | Kriteria selesai                                                                       |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| M0        | Monorepo `backend/`, `android/`, `docs/`. Laravel dan proyek Android kosong berjalan.                                                                            | Emulator dapat membuka halaman Laravel lewat base URL 10.0.2.2.                        |
+| M1        | Layar kamera dengan MediaPipe dan overlay 21 titik, kalibrasi 4 titik, `FretboardMapper`, `ChordEvaluator`, `LandmarkRecorder`, hasil validasi akurasi tertulis. | Target akurasi pada 8 chord dasar tercapai di emulator, atau keputusan revisi dicatat. |
+| M2        | Semua endpoint pada bagian API, seeder 12 chord dan 30 lagu, koleksi Postman, tes backend.                                                                       | Seluruh tes backend lulus dan tiap endpoint terverifikasi di Postman.                  |
+| M3        | Navigasi, tema Light dan Dark, F1 autentikasi, F5 Subscribe, F6 Profile.                                                                                         | Register, login, auto-login, logout, dan upgrade mock berjalan di emulator.            |
+| M4        | F2 Home, F3 Chord Library.                                                                                                                                       | Daftar lagu tampil dan lagu terkunci membuka Subscribe.                                |
+| M5        | F4 terhubung ke mode lagu dan chord tunggal, layar selesai.                                                                                                      | Validasi akurasi diulang dan lolos. Alur Free dan Premium berjalan end-to-end.         |
+| M6        | Error state lengkap, daftar periksa manual, dokumentasi setup.                                                                                                   | Seluruh acceptance criteria tingkat P0 lulus dan demo berjalan tanpa crash.            |
 
 ## Risiko dan pertanyaan terbuka
 
 Risiko terbesar adalah akurasi tracker, dan milestone M1 dirancang untuk mengujinya sebelum biaya lain keluar.
 
-| Risiko | Dampak | Mitigasi |
-| --- | --- | --- |
-| Jari tertutup neck atau jari lain, akurasi di bawah target | Fitur inti tidak layak | Gerbang go/no-go di M1. Opsi: batasi daftar chord yang dilacak, ubah posisi kamera, atau turunkan klaim menjadi indikator perkiraan. |
-| Analisis di bawah 15 FPS di HP kelas menengah | Umpan balik terasa lambat | Delegate GPU, resolusi analisis lebih rendah, lewati frame. |
-| Kalibrasi 4 titik terasa merepotkan atau sering salah | Pengguna berhenti sebelum latihan | Garis fretboard tampil langsung saat handle digeser. Deteksi fretboard otomatis dicatat untuk fase berikutnya. |
-| Hak cipta chord dan tablatur lagu original | Hambatan hukum saat rilis publik | MVP lokal memakai data seed terbatas. Lisensi konten diselesaikan sebelum rilis. |
-| Status deprecation `androidx.security-crypto` | Pemeliharaan jangka panjang | Dicek saat implementasi F1. Fallback DataStore dengan enkripsi Keystore. |
-| WiFi atau firewall memblokir HP ke PC | Pengembangan terhambat | Jalur `adb reverse` lewat USB. |
+| Risiko                                                     | Dampak                            | Mitigasi                                                                                                                             |
+| ---------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Jari tertutup neck atau jari lain, akurasi di bawah target | Fitur inti tidak layak            | Gerbang go/no-go di M1. Opsi: batasi daftar chord yang dilacak, ubah posisi kamera, atau turunkan klaim menjadi indikator perkiraan. |
+| Analisis di bawah 15 FPS di HP kelas menengah              | Umpan balik terasa lambat         | Delegate GPU, resolusi analisis lebih rendah, lewati frame.                                                                          |
+| Kalibrasi 4 titik terasa merepotkan atau sering salah      | Pengguna berhenti sebelum latihan | Garis fretboard tampil langsung saat handle digeser. Deteksi fretboard otomatis dicatat untuk fase berikutnya.                       |
+| Hak cipta chord dan tablatur lagu original                 | Hambatan hukum saat rilis publik  | MVP lokal memakai data seed terbatas. Lisensi konten diselesaikan sebelum rilis.                                                     |
+| Status deprecation `androidx.security-crypto`              | Pemeliharaan jangka panjang       | Dicek saat implementasi F1. Fallback DataStore dengan enkripsi Keystore.                                                             |
+| WiFi atau firewall memblokir HP ke PC                      | Pengembangan terhambat            | Jalur `adb reverse` lewat USB.                                                                                                       |
 
 **Risiko dari jawaban terbaru:**
 
