@@ -154,6 +154,20 @@ class SpikeTrackerViewModelTest {
     }
 
     @Test
+    fun `analysis rate is reported from frame arrivals`() {
+        val vm = viewModel()
+        var now = 0L
+        vm.clock = { now }
+        assertNull(vm.state.value.analysisFps)
+
+        repeat(16) {
+            vm.onFrame(null)
+            now += 1_000L / 15
+        }
+        assertEquals(15f, vm.state.value.analysisFps!!, 0.5f)
+    }
+
+    @Test
     fun `recording requires a running session`() {
         val vm = viewModel()
         vm.onCalibrationChange(identity)

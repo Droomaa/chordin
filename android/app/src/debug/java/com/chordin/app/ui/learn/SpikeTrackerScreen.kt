@@ -64,6 +64,11 @@ fun SpikeTrackerScreen(
             .padding(16.dp),
     ) {
         Text("Spike tracker (debug)", color = ChordInColors.Surface, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        Text(
+            text = "Analisis: " + (state.analysisFps?.let { String.format(java.util.Locale.ROOT, "%.1f FPS", it) } ?: "-"),
+            color = ChordInColors.Surface,
+            fontSize = 14.sp,
+        )
 
         state.error?.let { message ->
             Row(

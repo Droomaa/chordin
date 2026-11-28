@@ -8,6 +8,7 @@ import com.chordin.app.vision.FretboardMapper
 import com.chordin.app.vision.HandFrame
 import com.chordin.app.vision.LandmarkRecorder
 import com.chordin.app.vision.Point2
+import com.chordin.app.vision.RateCounter
 import com.chordin.app.vision.TrackerEngine
 import com.chordin.app.vision.TrackerOutput
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,6 +33,8 @@ data class SpikeTrackerUiState(
     val recordingLabel: String? = null,
     val lastRecording: String? = null,
     val error: String? = null,
+    /** Hasil HandLandmarker per detik (PRD: analisis minimal 15 FPS di HP fisik). */
+    val analysisFps: Float? = null,
 ) {
     val canStart: Boolean get() = calibrationValid && !running
 }
@@ -49,6 +52,12 @@ class SpikeTrackerViewModel @Inject constructor(
 
     // Diakses dari main thread (start/stop) dan thread hasil MediaPipe (onFrame).
     @Volatile private var engine: TrackerEngine? = null
+
+    /** Jam milidetik; bisa diganti di tes. */
+    internal var clock: () -> Long = { System.nanoTime() / 1_000_000 }
+
+    // Hanya disentuh di onFrame (thread hasil MediaPipe).
+    private val analysisRate = RateCounter(windowMs = 2_000)
 
     fun onBoxSize(width: Float, height: Float) {
         if (width <= 0f || height <= 0f || _state.value.calibration != null) return
@@ -86,7 +95,9 @@ class SpikeTrackerViewModel @Inject constructor(
     fun onFrame(frame: HandFrame?) {
         val output = engine?.process(frame)
         recorder.add(frame)
-        _state.update { it.copy(frame = frame, output = if (it.running) output else null) }
+        analysisRate.onEvent(clock())
+        val fps = analysisRate.rate
+        _state.update { it.copy(frame = frame, output = if (it.running) output else null, analysisFps = fps) }
     }
 
     fun startRecording(label: String) {
