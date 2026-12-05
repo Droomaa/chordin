@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
@@ -78,7 +79,13 @@ fun StickerTextField(
             textStyle = textStyle(16),
             cursorBrush = SolidColor(AppColors.Purple),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
-            keyboardActions = KeyboardActions(onAny = { onImeAction() }),
+            // onAny menggantikan aksi bawaan; Next tetap harus memindahkan fokus ke field berikutnya.
+            keyboardActions = KeyboardActions(
+                onAny = {
+                    if (imeAction == ImeAction.Next) defaultKeyboardAction(ImeAction.Next)
+                    onImeAction()
+                },
+            ),
             visualTransformation = if (isPassword && !visible) PasswordVisualTransformation() else VisualTransformation.None,
             modifier = Modifier.fillMaxWidth()
                 .onFocusChanged { focused = it.isFocused }
@@ -103,6 +110,9 @@ fun StickerTextField(
                     if (isPassword) {
                         Box(
                             Modifier.size(48.dp).clip(CircleShape)
+                                // Tidak ikut traversal fokus keyboard agar IME Next lompat ke field berikutnya;
+                                // tetap bisa diketuk dan dijangkau TalkBack.
+                                .focusProperties { canFocus = false }
                                 .clickable(role = Role.Button) { visible = !visible },
                             contentAlignment = Alignment.Center,
                         ) {
