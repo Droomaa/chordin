@@ -38,17 +38,20 @@ private val ANALYSIS_TARGET = Size(640, 480)
 /**
  * Preview CameraX dan analisis HandLandmarker dalam satu box 3:4 tanpa crop, sehingga koordinat
  * landmark ternormalisasi sama dengan koordinat overlay di box ini. [onFrame] dipanggil dari thread
- * hasil MediaPipe, bukan main thread.
+ * hasil MediaPipe, bukan main thread. [onTrackerError] dipanggil dari thread analisis bila HandLandmarker
+ * tidak bisa dibuat (model tidak ada atau native lib tidak cocok).
  */
 @Composable
 fun CameraPreview(
     front: Boolean,
     onFrame: (HandFrame?) -> Unit,
     modifier: Modifier = Modifier,
+    onTrackerError: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnFrame by rememberUpdatedState(onFrame)
+    val currentOnTrackerError by rememberUpdatedState(onTrackerError)
     val boxSize = remember { BoxSize() }
     val previewView = remember {
         PreviewView(context).apply {
@@ -76,9 +79,11 @@ fun CameraPreview(
                 HandTracker(context) { currentOnFrame(it) }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to create HandTracker: ${e.message}")
+                currentOnTrackerError()
                 null
             } catch (e: LinkageError) {
                 Log.e(TAG, "MediaPipe native library unavailable: ${e.message}")
+                currentOnTrackerError()
                 null
             }
         }

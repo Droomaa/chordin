@@ -1,5 +1,7 @@
 package com.chordin.app.ui.nav
 
+import com.chordin.app.ui.learn.LearnHubRoute
+import com.chordin.app.ui.learn.LearnRoute
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,14 +71,20 @@ fun AppNavHost(app: AppViewModel, navController: NavHostController = rememberNav
             )
         }
         composable(Routes.LEARN) {
-            ComingSoonTab(Tab.LEARN, "Latihan apa sekarang?", "Latihan chord dan lagu dengan kamera segera hadir di sini.", isPremium, openTab)
+            LearnHubRoute(
+                isPremium = isPremium,
+                onTab = openTab,
+                onChord = { navController.navigate(Routes.learnChord(it)) { launchSingleTop = true } },
+                onSong = { navController.navigate(Routes.learnSong(it)) { launchSingleTop = true } },
+                onLocked = { navController.openSubscribe(premium, origin = Routes.LEARN) },
+            )
         }
-        // TODO(Task 20): ganti dengan LearnRoute (kamera, tanpa navbar).
+        // Layar kamera tanpa navbar (DESIGN.md #6); 403 PREMIUM_REQUIRED membuka Subscribe (PRD).
         composable(Routes.LEARN_SONG, arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.LongType })) {
-            LearnPlaceholder(onBack = { navController.popBackStack() })
+            LearnRoute(onBack = { navController.popBackStack() }, onSubscribe = { navController.openSubscribe(premium, origin = Routes.HOME) })
         }
         composable(Routes.LEARN_CHORD, arguments = listOf(navArgument(Routes.ARG_SLUG) { type = NavType.StringType })) {
-            LearnPlaceholder(onBack = { navController.popBackStack() })
+            LearnRoute(onBack = { navController.popBackStack() }, onSubscribe = { navController.openSubscribe(premium, origin = Routes.HOME) })
         }
         composable(Routes.PROFILE) {
             ProfileRoute(
