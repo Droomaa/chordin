@@ -62,7 +62,9 @@ class FakeChordInApi : ChordInApi {
         val items = onSongs(page, perPage)
         return PagedEnvelope(items, PageMetaDto(currentPage = page, lastPage = 1, perPage = perPage, total = items.size))
     }
-    override suspend fun song(id: Long): DataEnvelope<SongDetailDto> = TODO()
+    var onSong: suspend (id: Long) -> SongDetailDto = { error("song not stubbed") }
+
+    override suspend fun song(id: Long): DataEnvelope<SongDetailDto> = DataEnvelope(onSong(id))
     var onChords: suspend (difficulty: String?) -> List<ChordDto> = { error("chords not stubbed") }
     var onChord: suspend (slug: String) -> ChordDto = { error("chord not stubbed") }
     var chordsCalls = 0
