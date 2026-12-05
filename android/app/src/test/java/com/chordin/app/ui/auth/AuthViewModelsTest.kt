@@ -6,6 +6,7 @@ import com.chordin.app.data.FakeTokenStore
 import com.chordin.app.data.SessionManager
 import com.chordin.app.data.remote.dto.AuthTokenDto
 import com.chordin.app.data.repo.AuthRepository
+import com.chordin.app.data.repo.UserRepository
 import com.chordin.app.domain.User
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -25,7 +26,7 @@ class AuthViewModelsTest {
 
     private val api = FakeChordInApi()
     private val store = FakeTokenStore()
-    private val vm by lazy { AuthViewModel(AuthRepository(api, store, SessionManager(store))) }
+    private val vm by lazy { AuthViewModel(SessionManager(store).let { AuthRepository(api, store, it, UserRepository(api, it)) }) }
 
     private fun fillLogin() {
         vm.onEmailChange(" sandi@chordin.test ")

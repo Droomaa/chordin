@@ -7,12 +7,37 @@ import com.chordin.app.data.remote.dto.UserDto
 import com.chordin.app.data.remote.safeApiCall
 import com.chordin.app.domain.User
 import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
+/**
+ * User yang sedang masuk. [current] di-cache di memori agar navbar (tab Plus) dan Profile memakai status
+ * premium yang sama; status premium tetap ditegakkan server.
+ */
+@Singleton
 class UserRepository @Inject constructor(
     private val api: ChordInApi,
     private val sessionManager: SessionManager,
 ) {
-    suspend fun me(): ApiResult<User> = safeApiCall(sessionManager) { api.me().data.toDomain() }
+    private val _current = MutableStateFlow<User?>(null)
+    val current: StateFlow<User?> = _current.asStateFlow()
+
+    /** `GET /me`; sukses memperbarui [current], gagal membiarkan cache. */
+    suspend fun me(): ApiResult<User> {
+        val result = safeApiCall(sessionManager) { api.me().data.toDomain() }
+        if (result is ApiResult.Success) _current.value = result.value
+        return result
+    }
+
+    fun set(user: User) {
+        _current.value = user
+    }
+
+    fun clear() {
+        _current.value = null
+    }
 }
 
 internal fun UserDto.toDomain(): User = User(id = id, name = name, email = email, isPremium = isPremium)

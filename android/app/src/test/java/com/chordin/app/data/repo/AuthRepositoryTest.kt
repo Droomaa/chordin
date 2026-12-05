@@ -18,7 +18,9 @@ class AuthRepositoryTest {
 
     private val api = FakeChordInApi()
     private val store = FakeTokenStore()
-    private val repo = AuthRepository(api, store, SessionManager(store))
+    private val session = SessionManager(store)
+    private val users = UserRepository(api, session)
+    private val repo = AuthRepository(api, store, session, users)
     private val user = User(1, "Sandi", "sandi@chordin.test", isPremium = false)
 
     @Test
@@ -29,6 +31,7 @@ class AuthRepositoryTest {
 
         assertEquals(ApiResult.Success(user), result)
         assertEquals("tok-login", store.token)
+        assertEquals(user, users.current.value)
     }
 
     @Test
@@ -65,7 +68,7 @@ class AuthRepositoryTest {
             override suspend fun save(token: String) = throw GeneralSecurityException("keystore")
             override suspend fun clear() = Unit
         }
-        val repo = AuthRepository(api, failingStore, SessionManager(failingStore))
+        val repo = AuthRepository(api, failingStore, SessionManager(failingStore), UserRepository(api, SessionManager(failingStore)))
 
         assertEquals(ApiResult.Failure(AppError.Storage), repo.login("sandi@chordin.test", "password1"))
         assertEquals(listOf("Bearer tok"), api.revokedAuthorizations)
@@ -80,13 +83,14 @@ class AuthRepositoryTest {
             override suspend fun save(token: String) = throw GeneralSecurityException("keystore")
             override suspend fun clear() = Unit
         }
-        val repo = AuthRepository(api, failingStore, SessionManager(failingStore))
+        val repo = AuthRepository(api, failingStore, SessionManager(failingStore), UserRepository(api, SessionManager(failingStore)))
 
         assertEquals(ApiResult.Failure(AppError.Storage), repo.login("sandi@chordin.test", "password1"))
     }
 
     @Test
     fun `logout clears token even when api call fails`() = runTest {
+        users.set(user)
         store.token = "tok"
         api.onLogout = { throw FakeChordInApi.offline() }
 
@@ -94,5 +98,6 @@ class AuthRepositoryTest {
 
         assertEquals(1, api.logoutCalls)
         assertNull(store.token)
+        assertNull(users.current.value)
     }
 }

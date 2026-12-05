@@ -36,8 +36,10 @@ fun AppButton(
     modifier: Modifier = Modifier,
     kind: ButtonKind = ButtonKind.Primary,
     icon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
     enabled: Boolean = true,
     loading: Boolean = false,
+    textSize: Int = 18,
 ) {
     val fill = when {
         !enabled -> AppColors.PurpleSoft
@@ -77,6 +79,10 @@ fun AppButton(
             Icon(icon, null, Modifier.size(20.dp), tint = content)
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = textStyle(18, FontWeight.Bold, content), maxLines = 1)
+        Text(text, style = textStyle(textSize, FontWeight.Bold, content), maxLines = 1)
+        if (trailingIcon != null) {
+            Spacer(Modifier.width(8.dp))
+            Icon(trailingIcon, null, Modifier.size(20.dp), tint = content)
+        }
     }
 }

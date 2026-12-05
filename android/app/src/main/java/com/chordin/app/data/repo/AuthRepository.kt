@@ -21,6 +21,7 @@ class AuthRepository @Inject constructor(
     private val api: ChordInApi,
     private val tokenStore: TokenStore,
     private val sessionManager: SessionManager,
+    private val userRepository: UserRepository,
 ) {
     suspend fun login(email: String, password: String): ApiResult<User> =
         authenticate { api.login(LoginRequestDto(email, password)).data }
@@ -28,12 +29,13 @@ class AuthRepository @Inject constructor(
     suspend fun register(name: String, email: String, password: String, confirmation: String): ApiResult<User> =
         authenticate { api.register(RegisterRequestDto(name, email, password, confirmation)).data }
 
-    /** Mencabut token di server bila bisa; token lokal selalu dihapus, juga bila panggilan gagal atau dibatalkan. */
+    /** Mencabut token di server bila bisa; token lokal dan cache user selalu dihapus, juga bila panggilan gagal. */
     suspend fun logout() {
         try {
             safeApiCall(sessionManager) { api.logout() }
         } finally {
             withContext(NonCancellable) { tokenStore.clear() }
+            userRepository.clear()
         }
     }
 
@@ -42,7 +44,9 @@ class AuthRepository @Inject constructor(
             is ApiResult.Failure -> result
             is ApiResult.Success -> try {
                 tokenStore.save(result.value.token)
-                ApiResult.Success(result.value.user.toDomain())
+                val user = result.value.user.toDomain()
+                userRepository.set(user)
+                ApiResult.Success(user)
             } catch (_: GeneralSecurityException) {
                 revokeQuietly(result.value.token)
                 ApiResult.Failure(AppError.Storage)

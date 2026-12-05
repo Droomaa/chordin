@@ -57,10 +57,18 @@ class FakeChordInApi : ChordInApi {
     override suspend fun song(id: Long): DataEnvelope<SongDetailDto> = TODO()
     override suspend fun chords(difficulty: String?): DataEnvelope<List<ChordDto>> = TODO()
     override suspend fun chord(slug: String): DataEnvelope<ChordDto> = TODO()
-    override suspend fun mockUpgrade(): DataEnvelope<UserDto> = TODO()
+    var onMockUpgrade: suspend () -> UserDto = { error("mockUpgrade not stubbed") }
+    var mockUpgradeCalls = 0
+        private set
+
+    override suspend fun mockUpgrade(): DataEnvelope<UserDto> {
+        mockUpgradeCalls++
+        return DataEnvelope(onMockUpgrade())
+    }
 
     companion object {
         val USER = UserDto(id = 1, name = "Sandi", email = "sandi@chordin.test", isPremium = false)
+        val PREMIUM_USER = USER.copy(isPremium = true)
 
         fun httpError(status: Int, body: String): HttpException =
             HttpException(Response.error<Any>(status, body.toResponseBody("application/json".toMediaType())))

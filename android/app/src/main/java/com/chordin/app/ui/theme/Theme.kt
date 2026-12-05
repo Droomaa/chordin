@@ -9,7 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 
 /**
  * Tema ChordIn tanpa dynamic color: identitas violet DESIGN.md tidak boleh diganti wallpaper.
- * Toggle Light/Dark (PRD F6) disambungkan di Task 16.
+ * [darkTheme] diisi MainActivity dari ThemeRepository (pilihan Profile, PRD F6); bawaannya mengikuti sistem.
  */
 @Composable
 fun ChordInTheme(
