@@ -14,6 +14,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.chordin.app.data.repo.StartDestination
 import com.chordin.app.ui.auth.AuthRoute
+import com.chordin.app.ui.home.HomeRoute
 import com.chordin.app.ui.profile.ProfileRoute
 import com.chordin.app.ui.splash.SplashScreen
 import com.chordin.app.ui.splash.SplashUiState
@@ -54,13 +55,20 @@ fun AppNavHost(app: AppViewModel, navController: NavHostController = rememberNav
             AuthRoute(onLoggedIn = { navController.resetTo(Routes.HOME) })
         }
         composable(Routes.HOME) {
-            ComingSoonTab(Tab.HOME, "Halo!", "Mau genjreng lagu apa hari ini? Daftar lagu segera hadir di sini.", isPremium, openTab)
+            HomeRoute(onTab = openTab, onOpen = { route -> navController.navigate(route) { launchSingleTop = true } })
         }
         composable(Routes.LIBRARY) {
             ComingSoonTab(Tab.LIBRARY, "Chord Library", "Kumpulan chord dan diagramnya segera hadir di sini.", isPremium, openTab)
         }
         composable(Routes.LEARN) {
             ComingSoonTab(Tab.LEARN, "Latihan apa sekarang?", "Latihan chord dan lagu dengan kamera segera hadir di sini.", isPremium, openTab)
+        }
+        // TODO(Task 20): ganti dengan LearnRoute (kamera, tanpa navbar).
+        composable(Routes.LEARN_SONG, arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.LongType })) {
+            LearnPlaceholder(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.LEARN_CHORD, arguments = listOf(navArgument(Routes.ARG_SLUG) { type = NavType.StringType })) {
+            LearnPlaceholder(onBack = { navController.popBackStack() })
         }
         composable(Routes.PROFILE) {
             ProfileRoute(

@@ -1,5 +1,6 @@
 package com.chordin.app.ui.nav
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.chordin.app.ui.components.AppIcons
 import com.chordin.app.ui.components.BodyText
+import com.chordin.app.ui.components.EmptyCard
+import com.chordin.app.ui.components.SquareButton
 import com.chordin.app.ui.components.ScreenTitle
 import com.chordin.app.ui.components.SquareTile
 import com.chordin.app.ui.theme.AppColors
@@ -51,5 +54,19 @@ fun ComingSoonTab(tab: Tab, title: String, message: String, isPremium: Boolean, 
                 BodyText(message, Modifier.fillMaxWidth())
             }
         }
+    }
+}
+
+/** Isi sementara rute latihan sampai layar kamera Task 20. */
+@Composable
+fun LearnPlaceholder(onBack: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(AppColors.Background).statusBarsPadding().padding(24.dp),
+    ) {
+        SquareButton(AppIcons.Back, "Kembali", onBack)
+        Spacer(Modifier.height(24.dp))
+        ScreenTitle("Belajar")
+        Spacer(Modifier.height(20.dp))
+        EmptyCard("Latihan dengan kamera segera hadir di sini.")
     }
 }

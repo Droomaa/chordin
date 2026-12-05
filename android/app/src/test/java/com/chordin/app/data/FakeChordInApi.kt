@@ -5,6 +5,7 @@ import com.chordin.app.data.remote.dto.AuthTokenDto
 import com.chordin.app.data.remote.dto.ChordDto
 import com.chordin.app.data.remote.dto.DataEnvelope
 import com.chordin.app.data.remote.dto.LoginRequestDto
+import com.chordin.app.data.remote.dto.PageMetaDto
 import com.chordin.app.data.remote.dto.PagedEnvelope
 import com.chordin.app.data.remote.dto.RegisterRequestDto
 import com.chordin.app.data.remote.dto.SongDetailDto
@@ -53,7 +54,14 @@ class FakeChordInApi : ChordInApi {
 
     override suspend fun me(): DataEnvelope<UserDto> = DataEnvelope(onMe())
 
-    override suspend fun songs(page: Int, perPage: Int): PagedEnvelope<SongDto> = TODO()
+    var onSongs: suspend (page: Int, perPage: Int) -> List<SongDto> = { _, _ -> error("songs not stubbed") }
+    val songRequests = mutableListOf<Pair<Int, Int>>()
+
+    override suspend fun songs(page: Int, perPage: Int): PagedEnvelope<SongDto> {
+        songRequests += page to perPage
+        val items = onSongs(page, perPage)
+        return PagedEnvelope(items, PageMetaDto(currentPage = page, lastPage = 1, perPage = perPage, total = items.size))
+    }
     override suspend fun song(id: Long): DataEnvelope<SongDetailDto> = TODO()
     override suspend fun chords(difficulty: String?): DataEnvelope<List<ChordDto>> = TODO()
     override suspend fun chord(slug: String): DataEnvelope<ChordDto> = TODO()

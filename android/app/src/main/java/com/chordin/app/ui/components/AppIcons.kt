@@ -28,6 +28,13 @@ object AppIcons {
     val Grid = icon("M3,3v8h8V3H3zM9,9H5V5h4v4zM3,13v8h8v-8H3zM9,19H5v-4h4v4zM13,3v8h8V3h-8zM19,9h-4V5h4v4zM13,13v8h8v-8h-8zM19,19h-4v-4h4v4z")
     val Star = icon("M12,17.27L18.18,21l-1.64,-7.03L22,9.24l-7.19,-0.61L12,2L9.19,8.63L2,9.24l5.46,4.73L5.82,21z")
 
+    val Lock = icon("M18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10C20,8.9 19.1,8 18,8zM12,17c-1.1,0 -2,-0.9 -2,-2s0.9,-2 2,-2s2,0.9 2,2s-0.9,2 -2,2zM15.1,8H8.9V6c0,-1.71 1.39,-3.1 3.1,-3.1s3.1,1.39 3.1,3.1v2z")
+    val Play = icon("M8,5v14l11,-7z")
+    val Info = icon("M11,7h2v2h-2zM11,11h2v6h-2zM12,2C6.48,2 2,6.48 2,12s4.48,10 10,10s10,-4.48 10,-10S17.52,2 12,2zM12,20c-4.41,0 -8,-3.59 -8,-8s3.59,-8 8,-8s8,3.59 8,8S16.41,20 12,20z")
+    val Camera = icon("M9,3L7.17,5H4C2.9,5 2,5.9 2,7v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V7c0,-1.1 -0.9,-2 -2,-2h-3.17L15,3H9z")
+    val CameraSwitch = icon("M7,9h2l1,-1h4l1,1h2v7H7V9zM3,10c0.8,-4 4.5,-7 9,-7c2.8,0 5.3,1.3 7,3.3V4h2v6h-6V8h2.8c-1.3,-1.8 -3.4,-3 -5.8,-3c-3.5,0 -6.3,2.2 -7,5H3zM21,14c-0.8,4 -4.5,7 -9,7c-2.8,0 -5.3,-1.3 -7,-3.3V20H3v-6h6v2H6.2c1.3,1.8 3.4,3 5.8,3c3.5,0 6.3,-2.2 7,-5h2z")
+    val SkipNext = icon("M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z")
+
     private fun icon(path: String): ImageVector =
         ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black))

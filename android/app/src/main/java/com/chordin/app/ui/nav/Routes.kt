@@ -13,4 +13,10 @@ object Routes {
     const val SUBSCRIBE_PATTERN = "$SUBSCRIBE?$ARG_ORIGIN={$ARG_ORIGIN}"
     const val LEARN_SONG = "learn/song/{id}"
     const val LEARN_CHORD = "learn/chord/{slug}"
+    const val ARG_ID = "id"
+    const val ARG_SLUG = "slug"
+
+    fun learnSong(id: Long): String = "learn/song/$id"
+
+    fun learnChord(slug: String): String = "learn/chord/$slug"
 }
