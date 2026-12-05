@@ -20,6 +20,7 @@ Keputusan di bawah saya tetapkan sendiri karena pertanyaan posisi kamera belum t
 | 8   | Room dihapus dari MVP. Token disimpan terenkripsi, tema di DataStore.                                                                                                    | Tidak ada kebutuhan cache offline di MVP.                                                                               |
 | 9   | Konten: seeder 30 lagu (metadata), minimal 10 lagu dengan urutan chord lengkap.                                                                                          | Cukup untuk demo daftar lagu populer dalam batas 20 hari; sisa konten menyusul.                                         |
 | 10  | Benefit premium: chord original, tablatur teks, dan Request Lagu (form sederhana).                                                                                       | Ketiganya disebut di PRD lama, kini masing-masing punya spesifikasi.                                                    |
+| 11  | (P1, 2026-12-05) Lembar lirik + chord untuk semua user pada lagu yang boleh dibuka; ngulik chord (ganti chord per nama, teks bebas, pribadi, bisa direset) khusus premium. | Benefit premium baru yang membantu pemula menyederhanakan chord sulit; lirik gratis menambah nilai lagu free. Desain: `docs/superpowers/specs/2026-12-05-premium-lyrics-ngulik-design.md`. |
 
 **Pembaruan 20 November 2026:** posisi kamera dikonfirmasi portrait, perangkat uji sementara emulator Android Studio, dan batas waktu 20 hari. Cakupan (bagian Ruang lingkup MVP), roadmap, dan setup disesuaikan.
 
@@ -70,7 +71,7 @@ Untuk MVP, kalibrasi diulang setiap kali layar Belajar Chord dibuka, karena posi
 
 ## Ruang lingkup MVP
 
-MVP mencakup tujuh fitur (F1-F7, rinciannya di bagian Spesifikasi fitur), tiga tab navigasi (Home, Library, Profile), dan layar Belajar Chord serta Subscribe yang dibuka dari tab-tab tersebut. Tab Subscribe tidak tampil untuk user premium.
+MVP mencakup delapan fitur (F1-F8, rinciannya di bagian Spesifikasi fitur), tiga tab navigasi (Home, Library, Profile), dan layar Belajar Chord serta Subscribe yang dibuka dari tab-tab tersebut. Tab Subscribe tidak tampil untuk user premium.
 
 Katalog chord yang di-seed. Fingering ditulis dari senar 6 (E rendah) ke senar 1 (E tinggi); x berarti senar tidak dimainkan.
 
@@ -89,7 +90,7 @@ Katalog chord yang di-seed. Fingering ditulis dari senar 6 (E rendah) ke senar 1
 | F     | Intermediate | 133211    | Tidak (barre)  |
 | Bm    | Intermediate | x24432    | Tidak (barre)  |
 
-Chord Library gratis sepenuhnya. Pembatasan premium hanya berlaku pada chord original lagu, tablatur, dan Request Lagu.
+Chord Library gratis sepenuhnya. Pembatasan premium hanya berlaku pada chord original lagu, tablatur, ngulik chord, dan Request Lagu. Lembar lirik (F8) terbuka untuk semua user pada lagu yang boleh mereka buka.
 
 ### Prioritas untuk batas 20 hari
 
@@ -98,7 +99,7 @@ Batas 20 hari untuk satu developer jauh lebih pendek dari estimasi awal sekitar 
 | Tingkat | Isi                                                                                                                                                                                                                  | Catatan                                                                                                                                                                                        |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | P0      | F1 autentikasi, F2 Home (daftar lagu, label Free dan Premium, lagu terkunci membuka Subscribe), F3 Chord Library, F4 Belajar Chord (mode chord tunggal dan mode lagu), F5 Subscribe mock, F6 (profil, log out, tema) | Lagu premium untuk user premium membuka Belajar Chord dengan chord varian original, chord non-trackable dilewati. Home memuat satu halaman 30 lagu. Backend hanya endpoint yang dibutuhkan P0. |
-| P1      | Ganti password, pencarian lagu, pemuatan lanjutan, detail lagu premium dengan tablatur teks                                                                                                                          | Dikerjakan hanya di hari 18-20 bila M5 selesai lebih awal.                                                                                                                                     |
+| P1      | Ganti password, pencarian lagu, pemuatan lanjutan, detail lagu premium dengan tablatur teks, F8 lembar lirik + chord dan ngulik chord (sekitar 4 hari, lihat plan Task 24-29)                                      | Dikerjakan hanya di hari 18-20 bila M5 selesai lebih awal.                                                                                                                                     |
 | P2      | F7 Request Lagu                                                                                                                                                                                                      | Ditunda sampai setelah 20 hari. Tabel `song_requests` belum dibuat.                                                                                                                            |
 
 ## Arsitektur dan tech stack
@@ -162,7 +163,7 @@ Sebuah ujung jari dianggap tepat jika berada di dalam sel targetnya yang diperle
 
 ## Model data
 
-Skema MySQL terdiri dari lima tabel buatan sendiri ditambah tabel token bawaan Sanctum. Nama jari dan warna overlay adalah konstanta di aplikasi Android, jadi tidak disimpan per chord.
+Skema MySQL terdiri dari lima tabel buatan sendiri ditambah tabel token bawaan Sanctum, dan tiga tabel F8 (P1) di akhir tabel berikut. Nama jari dan warna overlay adalah konstanta di aplikasi Android, jadi tidak disimpan per chord.
 
 | Tabel                    | Kolom                                                                                                                                                | Catatan                                                                                                     |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -172,6 +173,9 @@ Skema MySQL terdiri dari lima tabel buatan sendiri ditambah tabel token bawaan S
 | `songs`                  | `id`, `title`, `artist`, `popularity_rank` (unik, 1-100), `is_premium` (bool), `capo` (tinyint, default 0), `tablature` (text, nullable), timestamps | `tablature` hanya terisi untuk lagu premium                                                                 |
 | `song_chords`            | `id`, `song_id`, `chord_id`, `position` (mulai 1), `variant` (simple atau original), `label` (nullable)                                              | Unik pada (`song_id`, `variant`, `position`). Lagu free hanya punya `simple`, lagu premium punya `original` |
 | `song_requests`          | `id`, `user_id`, `title`, `artist`, `note` (nullable), `status` (pending atau reviewed, default pending), timestamps                                 | Hanya dibuat oleh user premium                                                                              |
+| `song_lyric_lines` (P1)  | `id`, `song_id` (FK, cascade), `line_no` (mulai 1), `section` (nullable, maksimal 40), `text`, timestamps                                         | Unik pada (`song_id`, `line_no`). Satu lembar lirik per lagu                                                |
+| `song_lyric_chords` (P1) | `id`, `song_lyric_line_id` (FK, cascade), `char_offset` (code point Unicode di `text`), `chord_id` (FK `chords`)                                  | Unik pada (`song_lyric_line_id`, `char_offset`). Chord memakai varian lagu: `simple` untuk lagu free, `original` untuk lagu premium |
+| `user_chord_overrides` (P1) | `id`, `user_id` (FK, cascade), `song_id` (FK, cascade), `original_chord_id` (FK `chords`), `replacement_name` (maksimal 16), `replacement_chord_id` (FK `chords`, nullable), timestamps | Unik pada (`user_id`, `song_id`, `original_chord_id`). Hasil ngulik pribadi; berlaku untuk semua kemunculan chord asli di lagu itu |
 
 **Format \*\***chord_data\***\* v1.** Contoh C Major (x32010). Daftar jari yang dibutuhkan diturunkan dari senar berstatus `fretted`; nomor jari 1 telunjuk, 2 tengah, 3 manis, 4 kelingking.
 
@@ -216,6 +220,11 @@ Semua endpoint berada di bawah `/api/v1`, berformat JSON, dan memakai header `Au
 | `POST /subscription/mock-upgrade`   | Token                         | Mengubah `is_premium` menjadi true. Aktif hanya bila `MOCK_SUBSCRIPTION=true`.                                                             | 200    | 404 jika nonaktif              |
 | `POST /subscription/mock-downgrade` | Token                         | Mengembalikan `is_premium` ke false untuk pengujian. Aturan aktif sama.                                                                    | 200    | 404 jika nonaktif              |
 | `POST /song-requests`               | Token, premium                | Body: `title` (wajib, maksimal 150), `artist` (wajib, maksimal 100), `note` (maksimal 500).                                                | 201    | 403 `PREMIUM_REQUIRED`, 422    |
+| `PUT /songs/{id}/chord-overrides/{slug}` (P1) | Token, premium      | Ngulik: body `replacement` (wajib, maksimal 16, diawali A-G). `{slug}` adalah chord asli. Mengganti ke nama chord asli sama dengan reset.    | 200    | 403 `PREMIUM_REQUIRED`, 404, 422 |
+| `DELETE /songs/{id}/chord-overrides/{slug}` (P1) | Token, premium   | Reset satu chord ke aslinya. Idempoten.                                                                                                   | 204    | 403 `PREMIUM_REQUIRED`, 404    |
+| `DELETE /songs/{id}/chord-overrides` (P1) | Token, premium          | Reset semua chord lagu itu milik user. Idempoten.                                                                                         | 204    | 403 `PREMIUM_REQUIRED`, 404    |
+
+F8 (P1) juga memperluas dua endpoint: tiap item `GET /songs` mendapat `has_lyrics`, dan `GET /songs/{id}` mendapat `lyrics` (null bila tidak ada; daftar baris `line_no`, `section`, `text`, `chords` dengan `char_offset`). Setiap chord di `chords` dan `lyrics` berbentuk `{chord: {slug, name, is_trackable, chord_data}, original: {slug, name}, is_overridden}`. Override user diterapkan hanya saat user sedang premium; chord pengganti yang tidak cocok dengan nama di katalog memiliki `slug` dan `chord_data` null serta `is_trackable` false.
 
 `is_locked` bernilai true bila lagu premium dan user belum premium; aplikasi memakainya untuk menampilkan label dan mengarahkan ke Subscribe. Kode error yang dipakai: `VALIDATION_ERROR`, `INVALID_CREDENTIALS`, `UNAUTHENTICATED`, `PREMIUM_REQUIRED`, `NOT_FOUND`, `TOO_MANY_REQUESTS`.
 
@@ -236,6 +245,7 @@ Setiap fitur dianggap selesai bila seluruh acceptance criteria-nya lulus.
 - Setiap item berlabel Free atau Premium. Item terkunci memakai ikon gembok.
 - Lagu Free membuka layar Belajar Chord dengan urutan chord lagu tersebut.
 - Lagu Premium oleh user non-premium membuka Subscribe. Oleh user premium, membuka detail lagu: chord original, capo, tablatur teks berfont monospace, dan tombol Mulai Latihan.
+- (P1) Lagu yang punya lirik dan boleh dibuka user membuka Lembar lirik (F8), bukan langsung Belajar Chord.
 
 ### F3. Chord Library
 
@@ -256,7 +266,7 @@ Setiap fitur dianggap selesai bila seluruh acceptance criteria-nya lulus.
 ### F5. Subscribe (paywall)
 
 - Hanya dapat dibuka oleh user dengan `is_premium = false`. Untuk user premium, entri navigasinya disembunyikan dan rute langsung diarahkan ke Home.
-- Menampilkan benefit: chord original, tablatur, dan Request Lagu.
+- Menampilkan benefit: chord original, ngulik chord (P1), tablatur, dan Request Lagu.
 - Tombol Berlangganan memanggil `POST /subscription/mock-upgrade`, lalu memuat ulang `GET /me` dan kembali ke layar asal dengan akses terbuka.
 
 ### F6. Profile dan pengaturan
@@ -270,6 +280,17 @@ Setiap fitur dianggap selesai bila seluruh acceptance criteria-nya lulus.
 
 - Form judul, artis, dan catatan dibuka dari Profile. User non-premium diarahkan ke Subscribe.
 - Pengiriman memanggil `POST /song-requests`, menampilkan konfirmasi, dan mengosongkan form.
+
+### F8. Lembar lirik + chord dan Ngulik chord (P1)
+
+Desain lengkap: `docs/superpowers/specs/2026-12-05-premium-lyrics-ngulik-design.md`.
+
+- **Lembar lirik** terbuka untuk semua user pada lagu yang boleh mereka buka (lagu free untuk semua, lagu premium hanya untuk user premium). Lirik per baris dengan label bagian, chord tepat di atas suku kata, bisa di-scroll, dengan tombol Latih yang membuka Belajar Chord mode lagu.
+- **Ngulik chord** khusus user premium: mengetuk chord lalu mengetik pengganti teks bebas (mis. F menjadi Fmaj7). Penggantian berlaku untuk semua kemunculan chord itu di lagu, pribadi per user, dan diberi penanda visual. User free yang mengetuk chord melihat ajakan Subscribe; server menolak dengan 403 `PREMIUM_REQUIRED`.
+- **Reset** dua tingkat: "Kembalikan ke F" per chord, dan "Kembalikan semua chord asli" dengan konfirmasi.
+- **Mode latihan** memakai chord hasil ngulik. Chord pengganti tanpa data di katalog atau chord barre ditandai "Tidak bisa latihan kamera" dan dilewati, seperti chord barre sekarang.
+- **Non-goal:** berbagi hasil ngulik; menambah, menghapus, atau memindah chord di lirik; transpose; editor lirik di aplikasi.
+- **Konten:** lima lagu berlirik baru (rank 31-35, tiga free dan dua premium) dengan lirik public domain atau buatan sendiri. Ke-30 lagu lama tidak diberi lirik.
 
 ## Non-functional requirements dan penanganan error
 
@@ -307,7 +328,7 @@ Logika yang paling berisiko (pemetaan fretboard dan evaluasi chord) ditulis seba
 
 | Lapisan           | Alat                            | Yang diuji                                                                                                                                                                                                                                     |
 | ----------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend           | Pest atau PHPUnit, feature test | Register, login, logout, auto-login (`/me`), ganti password, akses lagu Free, Premium, dan terkunci, flag mock subscription, Request Lagu, validasi `chord_data` pada seeder                                                                   |
+| Backend           | Pest atau PHPUnit, feature test | Register, login, logout, auto-login (`/me`), ganti password, akses lagu Free, Premium, dan terkunci, flag mock subscription, Request Lagu, validasi `chord_data` pada seeder, (P1) lirik di detail lagu, override diterapkan per user, endpoint ngulik dan gerbang premium-nya                                                                   |
 | Android, unit JVM | JUnit                           | `FretboardMapper` (titik kalibrasi ke (u, v) yang diharapkan), `ChordEvaluator` (semua benar, satu salah, ada yang hilang, hitungan `HOLD_FRAMES` mengulang saat tangan hilang), routing auto-login untuk respons 200, 401, dan gagal jaringan |
 | Android, UI       | Compose test                    | Subscribe tersembunyi untuk user premium, lagu terkunci membuka Subscribe, toggle tema                                                                                                                                                         |
 | Manual            | Daftar periksa                  | Izin kamera, rotasi layar, aplikasi ke background lalu kembali, WiFi terputus saat login                                                                                                                                                       |
@@ -372,6 +393,8 @@ Risiko terbesar adalah akurasi tracker, dan milestone M1 dirancang untuk menguji
 | Analisis di bawah 15 FPS di HP kelas menengah              | Umpan balik terasa lambat         | Delegate GPU, resolusi analisis lebih rendah, lewati frame.                                                                          |
 | Kalibrasi 4 titik terasa merepotkan atau sering salah      | Pengguna berhenti sebelum latihan | Garis fretboard tampil langsung saat handle digeser. Deteksi fretboard otomatis dicatat untuk fase berikutnya.                       |
 | Hak cipta chord dan tablatur lagu original                 | Hambatan hukum saat rilis publik  | MVP lokal memakai data seed terbatas. Lisensi konten diselesaikan sebelum rilis.                                                     |
+| Hak cipta lirik lagu (F8)                                  | Pemakaian komersial butuh lisensi | MVP hanya memakai lagu public domain atau lirik buatan sendiri, dengan sumber dicatat di seeder, kecuali pemilik proyek memutuskan lain. Lagu komersial di katalog tidak diberi lirik. |
+| F8 melebihi sisa waktu P1                                  | Fitur P1 lain atau F8 tidak selesai | Sekitar 4 hari melebihi jendela P1. Bila dikerjakan sebagian, urutannya backend lirik, layar lirik, lalu ngulik.                        |
 | Status deprecation `androidx.security-crypto`              | Pemeliharaan jangka panjang       | Dicek saat implementasi F1. Fallback DataStore dengan enkripsi Keystore.                                                             |
 | WiFi atau firewall memblokir HP ke PC                      | Pengembangan terhambat            | Jalur `adb reverse` lewat USB.                                                                                                       |
 

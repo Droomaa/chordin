@@ -28,7 +28,7 @@
 - Privasi: tidak ada frame yang dikirim, disimpan, atau dicatat di log. `LandmarkRecorder` hanya ada di build debug dan hanya menyimpan koordinat landmark.
 - Token disimpan terenkripsi di balik interface `TokenStore`. Cek status deprecation `androidx.security-crypto` saat Task 14; bila deprecated, pakai DataStore dengan enkripsi Keystore.
 - Copy UI: `"Perfect!"`, `"Tangan tidak terlihat. Pastikan tangan dan cahaya cukup."`, `"Terlalu banyak percobaan, coba lagi sebentar."`.
-- Cakupan: hanya P0. P1 (ganti password, pencarian, pemuatan lanjutan, tablatur) dan P2 (F7 Request Lagu, tabel `song_requests`) tidak dikerjakan kecuali ada instruksi baru.
+- Cakupan: hanya P0. P1 (ganti password, pencarian, pemuatan lanjutan, tablatur) dan P2 (F7 Request Lagu, tabel `song_requests`) tidak dikerjakan kecuali ada instruksi baru. Pengecualian: P1 F8 (lembar lirik dan ngulik chord) sudah direncanakan di bagian "P1 Lirik + chord dan Ngulik" (Task 24-29) dan dikerjakan hanya bila ada sisa waktu setelah P0.
 - Trailer commit: Co-Authored-By dengan model yang menjalankan sesi; tanpa Claude-Session.
 - Perintah uji: backend `cd backend && ./vendor/bin/pest --filter <nama>`; Android `cd android && ./gradlew :app:testDebugUnitTest --tests "<FQCN>"`.
 
@@ -63,6 +63,9 @@ Lima kondisi yang tidak ditulis eksplisit di PRD tetapi paling mungkin dialami p
 | 16-17 | M5, gerbang | 20, 21 |
 | 18-19 | M6 | 22 |
 | 20 | M6 | 23 |
+| sisa waktu | P1 F8 | 24-29 |
+
+Dampak ke timeline: Task 24-29 (sekitar 4 hari) tidak menggeser jalur P0. Task itu hanya dikerjakan bila Task 22 selesai sebelum Hari 18, dan 4 hari melebihi jendela P1 (Hari 18-20) yang juga dipakai P1 lain. Bila hanya sebagian sempat dikerjakan, urutannya Task 24, 25, 27, 28 (lembar lirik tanpa ngulik), lalu 26 dan 29.
 
 ---
 
@@ -543,6 +546,150 @@ Lima kondisi yang tidak ditulis eksplisit di PRD tetapi paling mungkin dialami p
 
 ---
 
+## P1 Lirik + chord dan Ngulik (bila ada sisa waktu)
+
+**Goal:** Lembar lirik dengan chord di atas suku kata untuk semua user pada lagu yang boleh mereka buka, dan ngulik chord (ganti per nama chord, pribadi, bisa direset) khusus Premium yang ikut dipakai mode latihan.
+
+**Spec:** `docs/superpowers/specs/2026-12-05-premium-lyrics-ngulik-design.md` (PRD F8). Prasyarat: P0 selesai (Task 22) dan gate M5 sudah diputuskan; Task 27-29 memodifikasi kode Task 14, 16, 17, 19, dan 20.
+
+**Global Constraints (tambahan untuk Task 24-29):**
+- Nama chord pengganti: wajib, maksimal 16 karakter, pola `^[A-G](#|b)?[A-Za-z0-9#b+()/°ø-]{0,14}$`; sama persis di server (Form Request) dan Android (`ChordNameRule`).
+- Override per (user, lagu, chord asli); berlaku untuk semua kemunculan chord asli di `chords` dan `lyrics`; diterapkan hanya saat user sedang premium; tersimpan saat user turun ke Free.
+- Pencocokan katalog: `replacement_name` sama dengan `chords.name` tanpa membedakan huruf besar/kecil → pakai chord katalog; selain itu `slug` dan `chord_data` null, `is_trackable` false.
+- `char_offset` = indeks code point Unicode (`mb_strlen`); Android mengonversi dengan `String.offsetByCodePoints`.
+- Konten lirik hanya public domain (sumber dan tahun dicatat di seeder) atau ditandai `// Lirik buatan sendiri`.
+- Copy UI: `"Kembalikan ke %s"`, `"Kembalikan semua chord asli"`, `"Tidak bisa latihan kamera"`, `"Ngulik chord"` (benefit Subscribe).
+- Gerbang premium endpoint ngulik lewat middleware `EnsureUserIsPremium`; respons 204 memakai `response()->noContent()` seperti `logout`.
+
+**Review Focus (Task 24-29):**
+1. Lirik dengan karakter di luar BMP (emoji) tidak menggeser chord: offset code point dikonversi benar (Task 28).
+2. User yang turun ke Free tidak lagi melihat hasil ngulik, tetapi datanya kembali saat upgrade (Task 25).
+3. Hasil ngulik satu user tidak pernah bocor ke user lain (Task 25 dan 26).
+4. Input pengganti aneh (`<script>`, `H7`, 17 karakter, string kosong) ditolak 422, bukan disimpan (Task 26 dan 27).
+5. Chord hasil ngulik tanpa `chord_data` di mode latihan dilewati, tidak crash (Task 27).
+
+### Task 24: Migration, model, dan seeder lirik
+
+**Files:**
+- Create: `backend/database/migrations/2026_12_05_100001_create_song_lyric_lines_table.php`, `..._100002_create_song_lyric_chords_table.php`, `..._100003_create_user_chord_overrides_table.php`, `backend/app/Models/SongLyricLine.php`, `SongLyricChord.php`, `UserChordOverride.php`, `backend/database/seeders/Data/LyricCatalog.php`
+- Modify: `backend/app/Models/Song.php` (relasi `lyricLines()`), `backend/database/seeders/SongSeeder.php`, `backend/database/seeders/Data/SongCatalog.php`, `backend/tests/Feature/SeederTest.php` (jumlah lagu 35, 23 free, 12 premium)
+- Test: `backend/tests/Feature/LyricSeederTest.php`
+
+**Interfaces:**
+- Produces: tabel sesuai PRD Model data (P1); `Song::lyricLines(): HasMany` urut `line_no`; `SongLyricLine::chords(): HasMany` urut `char_offset` dengan relasi `chord`; `UserChordOverride` (`$fillable`: `replacement_name`, `replacement_chord_id`; relasi `originalChord`, `replacementChord`); `LyricCatalog::all(): array<int, list<array{section: ?string, text: string, chords: array<int, string>}>>` (rank → baris; `chords` = offset → slug); `LyricCatalog::validate(array $lines, array $progressionSlugs): void` melempar `InvalidArgumentException` (setiap chord lirik wajib ada di progresi latihan lagu itu, agar Latih melatih chord yang sama dengan lembar lirik).
+
+- [ ] **Step 1: Tes gagal** (`LyricSeederTest`, `RefreshDatabase` + seed): `seeds five lyric songs ranked 31 to 35, three free and two premium`; `every lyric song also has a practice progression`; `line numbers are contiguous from 1 per song`; `every lyric chord offset is within its line text unless the line is empty`; `every lyric chord appears in the song progression of its variant`; `validate rejects offset beyond text`; `validate rejects chord not in the song progression`; `duplicate override for same user song and original chord violates unique key` (insert kedua melempar `QueryException`). Ubah `SeederTest` ke 35 lagu (23 free, 12 premium).
+- [ ] **Step 2: Jalankan** `vendor\bin\pest --filter "LyricSeederTest|SeederTest"`. Expected: FAIL.
+- [ ] **Step 3: Implementasi** migration (FK cascade sesuai PRD, index `chord_id`), model, `LyricCatalog` (lima lagu, chord dari katalog, sumber lirik di komentar), dan `SongSeeder` yang memanggil `LyricCatalog::validate` sebelum insert.
+- [ ] **Step 4: Jalankan** tes yang sama lalu `vendor\bin\pest` dan `php artisan migrate:fresh --seed`. Expected: PASS, seed tanpa error.
+- [ ] **Step 5: Commit** `feat(backend): add lyric and chord override schema with demo lyrics`.
+
+### Task 25: Lirik dan override di endpoint lagu
+
+**Files:**
+- Create: `backend/app/Services/Songs/ResolvedChord.php`, `backend/app/Services/Songs/ChordOverrideMap.php`
+- Modify: `backend/app/Services/Songs/SongService.php`, `backend/app/Http/Resources/SongDetailResource.php`, `backend/app/Http/Resources/SongResource.php`
+- Test: `backend/tests/Feature/SongLyricsTest.php`
+
+**Interfaces:**
+- Consumes: Task 24 (model dan relasi), Task 12 (`SongService::detailFor`, `isLockedFor`).
+- Produces:
+  - `final class ResolvedChord { public function __construct(public readonly Chord $original, public readonly string $name, public readonly ?Chord $replacement, public readonly bool $isOverridden) {} public function toArray(): array }` dengan bentuk `{chord: {slug, name, is_trackable, chord_data}, original: {slug, name}, is_overridden}` (tanpa override: `chord` = chord asli).
+  - `final class ChordOverrideMap { public static function for(User $user, Song $song): self; public function resolve(Chord $original): ResolvedChord }` (kosong bila user tidak premium; satu query per lagu).
+  - `GET /songs` item + `has_lyrics` (lewat `withExists('lyricLines')`); `GET /songs/{id}` + `lyrics` (null atau daftar `{line_no, section, text, chords: [{char_offset, ...ResolvedChord}]}`), dan setiap item `chords` memakai bentuk `ResolvedChord` ditambah `position` dan `label`.
+
+- [ ] **Step 1: Tes gagal** (`SongLyricsTest`): `song list items include has_lyrics`; `song list query count does not grow with page size` (jumlah query `per_page=5` sama dengan `per_page=30`); `song without lyrics returns lyrics null`; `free lyric song returns lines in order with chord offsets for free user`; `premium lyric song is 403 PREMIUM_REQUIRED for free user`; `override replaces every occurrence in lyrics and chords` (F → `Fmaj7`: semua kemunculan `name` `Fmaj7`, `original.slug` `f`, `is_overridden` true, `chord.slug` null, `chord_data` null, `is_trackable` false); `override matching catalog name uses catalog chord` (`am` → `chord.slug` `am`, `is_trackable` true); `overrides of another user are not applied`; `overrides are ignored after downgrade and return after upgrade`.
+- [ ] **Step 2: Jalankan** `vendor\bin\pest --filter SongLyricsTest`. Expected: FAIL. Juga pastikan `SongsTest` (Task 12) masih dijalankan di Step 4 karena bentuk `chords` berubah; perbarui asersinya ke `chord.slug` dan `original`.
+- [ ] **Step 3: Implementasi** `ResolvedChord`, `ChordOverrideMap`, eager load lirik di `SongService::detailFor` (`lyricLines.chords.chord`), dan pemetaan di kedua Resource.
+- [ ] **Step 4: Jalankan** `vendor\bin\pest`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(backend): return lyrics and resolved chord overrides in song detail`.
+
+### Task 26: Endpoint ngulik dan middleware Premium
+
+**Files:**
+- Create: `backend/app/Http/Middleware/EnsureUserIsPremium.php`, `backend/app/Http/Requests/Api/V1/SaveChordOverrideRequest.php`, `backend/app/Services/Songs/ChordOverrideService.php`, `backend/app/Http/Controllers/Api/V1/ChordOverrideController.php`
+- Modify: `backend/routes/api.php`, `docs/postman/chordin.postman_collection.json` (tiga request baru)
+- Test: `backend/tests/Feature/ChordOverridesTest.php`
+
+**Interfaces:**
+- Consumes: Task 25 (`ChordOverrideMap`, `ResolvedChord`), `ApiException::premiumRequired()`, `ApiException` NOT_FOUND.
+- Produces:
+  - Rute (dalam grup `auth:sanctum` + `EnsureUserIsPremium`): `PUT songs/{song}/chord-overrides/{chord:slug}`, `DELETE songs/{song}/chord-overrides/{chord:slug}`, `DELETE songs/{song}/chord-overrides`.
+  - `ChordOverrideService { public function save(User $user, Song $song, Chord $original, string $replacement): ResolvedChord; public function reset(User $user, Song $song, Chord $original): void; public function resetAll(User $user, Song $song): void }`. `save` dan `reset` melempar 404 `NOT_FOUND` bila chord asli tidak muncul di progresi varian lagu maupun liriknya; `save` dengan nama sama dengan chord asli (tanpa membedakan huruf) menghapus override dan mengembalikan chord asli.
+  - PUT 200 `{"data": ResolvedChord}`; DELETE 204.
+
+- [ ] **Step 1: Tes gagal** (`ChordOverridesTest`): `requires token`; `free user gets 403 PREMIUM_REQUIRED on save, reset and reset all`; `premium user saves override and song detail reflects it`; `saving again updates the same row`; `catalog match is case insensitive` (`AM` → chord `am`); `invalid replacement is 422 VALIDATION_ERROR` dengan dataset `''`, `'H7'`, `'asdf'`, `str_repeat('C', 17)`, `'Am<script>'`; `chord not used in song is 404 NOT_FOUND`; `unknown chord slug is 404`; `replacement equal to original removes override`; `reset one restores original and is idempotent` (dua kali 204); `reset all removes only this users overrides for this song` (override user lain dan lagu lain tetap ada).
+- [ ] **Step 2: Jalankan** `vendor\bin\pest --filter ChordOverridesTest`. Expected: FAIL.
+- [ ] **Step 3: Implementasi** middleware, Form Request (aturan `required|string|max:16|regex:` sesuai Global Constraints), Service, controller tipis, rute, dan tiga request Postman.
+- [ ] **Step 4: Jalankan** `vendor\bin\pest`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(backend): add premium chord override endpoints`.
+
+### Task 27: Data layer Android lirik dan ngulik
+
+**Files:**
+- Create: `.../domain/SongSheet.kt`, `.../domain/ChordNameRule.kt`
+- Modify: `.../data/remote/dto/` (DTO detail lagu dan item daftar lagu), `.../data/remote/ChordInApi.kt`, `.../data/repo/SongRepository.kt`, `.../ui/learn/LearnLoader.kt`
+- Test: `.../data/remote/SongDetailParsingTest.kt`, `.../data/repo/SongRepositoryTest.kt`, `.../domain/ChordNameRuleTest.kt`, `.../ui/learn/LearnLoaderTest.kt` (tambah kasus)
+
+**Interfaces:**
+- Consumes: Task 14 (`safeApiCall`, `ApiResult`, `AppError`), Task 17 (`SongSummary`, `SongRepository`), Task 19 (`LearnLoader`, `PracticeSession`, `ChordSummary`), API Task 25-26.
+- Produces:
+  - `data class ResolvedChord(val originalSlug: String, val originalName: String, val name: String, val slug: String?, val isTrackable: Boolean, val isOverridden: Boolean, val data: ChordDataDto?)`
+  - `data class SheetChord(val charOffset: Int, val chord: ResolvedChord)`; `data class SheetLine(val lineNo: Int, val section: String?, val text: String, val chords: List<SheetChord>)`
+  - `data class SongSheet(val id: Long, val title: String, val artist: String, val capo: Int, val isPremium: Boolean, val lines: List<SheetLine>?)` (`lines` null = tanpa lirik)
+  - `SongSummary` + `val hasLyrics: Boolean`
+  - `SongRepository`: `suspend fun sheet(id: Long): ApiResult<SongSheet>`, `suspend fun saveOverride(songId: Long, originalSlug: String, replacement: String): ApiResult<SongSheet>`, `suspend fun resetOverride(songId: Long, originalSlug: String): ApiResult<SongSheet>`, `suspend fun resetAllOverrides(songId: Long): ApiResult<SongSheet>` (tiga terakhir memuat ulang `sheet` setelah sukses)
+  - `object ChordNameRule { const val MAX_LENGTH = 16; fun isValid(name: String): Boolean }`
+  - `LearnLoader.forSong` membuang chord dengan `chord_data` null sebelum membentuk `ChordSummary`, urutan sisanya terjaga.
+
+- [ ] **Step 1: Tes gagal.** `SongDetailParsingTest`: `parses lyrics lines with section text and chord offsets`; `lyrics null parses as no lines`; `overridden chord without chord data parses as non trackable with original name`. `SongRepositoryTest` (MockWebServer): `saveOverride sends PUT to original slug with replacement then reloads sheet`; `resetAllOverrides sends DELETE then reloads sheet`; `403 maps to PremiumRequired`. `ChordNameRuleTest`: valid `C`, `F#m`, `Bbmaj7`, `Fmaj7`, `G/B`, `Dsus2`, `Cadd9`; invalid `''`, `H7`, `asdf`, `Am<script>`, 17 karakter. `LearnLoaderTest`: `forSong drops chords without chord data keeping order` (C, Fmaj7 tanpa data, G → C, G).
+- [ ] **Step 2: Jalankan** `gradlew.bat :app:testDebugUnitTest --tests "com.chordin.app.*"` untuk kelas di atas. Expected: FAIL.
+- [ ] **Step 3: Implementasi** DTO (`slug` dan `chord_data` nullable), tiga endpoint `ChordInApi`, metode repository, `ChordNameRule`, dan filter di `LearnLoader`.
+- [ ] **Step 4: Jalankan** `gradlew.bat :app:testDebugUnitTest`. Expected: PASS.
+- [ ] **Step 5: Commit** `feat(android): add lyric sheet and chord override data layer`.
+
+### Task 28: Layar Lembar lirik
+
+**Files:**
+- Create: `.../ui/song/SongSheetScreen.kt`, `.../ui/song/SongSheetViewModel.kt`, `.../ui/song/ChordLineLayout.kt`
+- Modify: `.../ui/home/SongTap.kt`, `.../ui/nav/AppNavHost.kt` (rute `song/{id}/sheet`)
+- Test: `.../ui/song/ChordLineLayoutTest.kt`, `.../ui/song/SongSheetViewModelTest.kt`, `.../ui/home/SongTapTest.kt` (tambah kasus)
+
+**Interfaces:**
+- Consumes: Task 27 (`SongSheet`, `SongRepository.sheet`, `SongSummary.hasLyrics`), Task 16 (rute `subscribe`), Task 20 (rute `learn/song/{id}`), `docs/design/DESIGN.md`.
+- Produces:
+  - `object ChordLineLayout { fun utf16Index(text: String, codePointOffset: Int): Int; fun place(starts: List<Float>, widths: List<Float>, minGap: Float): List<Float> }` (`utf16Index` dijepit ke `text.length`; `place` menjaga urutan dan menggeser chord yang bertumpuk ke kanan agar jarak antarlabel minimal `minGap`)
+  - `sealed interface SheetState { Loading; data class Content(val sheet: SongSheet, val isPremium: Boolean); NoLyrics; data class Error(val error: AppError) }`; `sealed interface SheetEvent { OpenSubscribe; data class OpenLearn(val songId: Long) }`
+  - `class SongSheetViewModel { val state: StateFlow<SheetState>; val events: Flow<SheetEvent>; fun retry(); fun onChordTap(originalSlug: String); fun onPractice() }` (Task 29 menambah state editor)
+  - `SongTap.destination`: tidak terkunci dan `hasLyrics` → `"song/{id}/sheet"`; lainnya seperti Task 17.
+
+- [ ] **Step 1: Tes gagal.** `ChordLineLayoutTest`: `ascii offset maps to same index`; `offset after an emoji converts to utf16 index` (`"😀a"`, offset 1 → 2); `offset beyond text clamps to length`; `non overlapping chords keep their x`; `overlapping chord shifts right by min gap`; `shift cascades to later chords`. `SongSheetViewModelTest` (fake repo): `loads sheet into Content`; `song without lyrics is NoLyrics`; `premium required emits OpenSubscribe`; `network error exposes Error and retry reloads`; `free user tapping chord emits OpenSubscribe`; `practice emits OpenLearn`. `SongTapTest`: `unlocked song with lyrics opens sheet`; `locked song with lyrics opens subscribe`; `song without lyrics opens learn as before`.
+- [ ] **Step 2: Jalankan** ketiga kelas. Expected: FAIL.
+- [ ] **Step 3: Implementasi** `ChordLineLayout`, ViewModel, dan layar: judul, artis, capo, tombol Latih; label bagian; chord diukur dengan `TextMeasurer` lalu ditempatkan lewat `ChordLineLayout`; nama chord gaya `body-strong` warna `Violet`; chord hasil ngulik dalam pil `Lemon` dengan outline `Ink` 1.5dp; state loading (skeleton `Lilac`), error dengan coba lagi.
+- [ ] **Step 4: Jalankan** `gradlew.bat :app:testDebugUnitTest` dan `gradlew.bat :app:assembleDebug`. Expected: PASS dan BUILD SUCCESSFUL.
+- [ ] **Step 5: Commit** `feat(android): add lyric sheet screen`.
+
+### Task 29: Ngulik di Android
+
+**Files:**
+- Create: `.../ui/song/ChordEditSheet.kt`
+- Modify: `.../ui/song/SongSheetViewModel.kt`, `.../ui/song/SongSheetScreen.kt`, `.../ui/subscribe/SubscribeScreen.kt`
+- Test: `.../ui/song/SongSheetViewModelTest.kt` (tambah kasus), `.../ui/subscribe/SubscribeBenefitsTest.kt`
+
+**Interfaces:**
+- Consumes: Task 27 (`saveOverride`, `resetOverride`, `resetAllOverrides`, `ChordNameRule`), Task 28 (`SongSheetViewModel`, `SheetEvent.OpenSubscribe`).
+- Produces:
+  - `data class ChordEditor(val chord: ResolvedChord, val draft: String, val canSave: Boolean, val saving: Boolean, val error: String?)`; `SheetState.Content` + `val editor: ChordEditor?` dan `val confirmResetAll: Boolean`
+  - `SongSheetViewModel`: `fun onDraftChange(text: String)`, `fun save()`, `fun resetChord()`, `fun requestResetAll()`, `fun confirmResetAll()`, `fun dismissEditor()`, `fun dismissResetAll()`; `onChordTap` untuk user premium membuka `ChordEditor` dengan `draft` = nama chord yang tampil.
+  - `object SubscribeBenefits { val items: List<String> }` = `["Chord original", "Ngulik chord", "Tablatur", "Request Lagu"]`.
+
+- [ ] **Step 1: Tes gagal.** `SongSheetViewModelTest`: `premium tap opens editor with current chord name`; `invalid draft disables save` (`H7`); `save success replaces sheet and closes editor`; `save validation error stays in editor with server message`; `save premium required emits OpenSubscribe`; `reset chord restores original and closes editor`; `reset all needs confirmation then reloads sheet`; `dismiss reset all keeps overrides`. `SubscribeBenefitsTest`: `lists ngulik chord and not lyrics`.
+- [ ] **Step 2: Jalankan** kedua kelas. Expected: FAIL.
+- [ ] **Step 3: Implementasi** state editor di ViewModel; `ChordEditSheet` (bottom sheet: field nama chord, tombol Simpan, tombol `"Kembalikan ke %s"` hanya bila `isOverridden`, label `"Tidak bisa latihan kamera"` bila `isTrackable` false); menu layar `"Kembalikan semua chord asli"` dengan dialog konfirmasi; daftar benefit Subscribe dari `SubscribeBenefits`.
+- [ ] **Step 4: Jalankan** `gradlew.bat :app:testDebugUnitTest` dan `:app:assembleDebug`. Expected: PASS dan BUILD SUCCESSFUL.
+- [ ] **Step 5: Verifikasi manual di emulator:** user premium mengganti F ke Fmaj7 di lagu berlirik (semua F berubah, berpenanda), Latih melewati Fmaj7, reset satu dan reset semua mengembalikan F; user free melihat lirik lagu free dan diarahkan ke Subscribe saat mengetuk chord.
+- [ ] **Step 6: Commit** `feat(android): add chord override editing and reset`.
+
 ## Di luar rencana ini
 
-P1 (ganti password, pencarian lagu, pemuatan lanjutan, detail lagu premium dengan tablatur) dikerjakan hanya bila Task 22 selesai lebih awal dari Hari 18; P2 (F7 Request Lagu, tabel `song_requests`) ditunda. Keduanya butuh rencana terpisah.
+P1 selain F8 (ganti password, pencarian lagu, pemuatan lanjutan, detail lagu premium dengan tablatur) dikerjakan hanya bila Task 22 selesai lebih awal dari Hari 18 dan butuh rencana terpisah; F8 sudah direncanakan di Task 24-29. P2 (F7 Request Lagu, tabel `song_requests`) ditunda.
