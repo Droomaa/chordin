@@ -16,6 +16,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -32,6 +33,10 @@ interface ChordInApi {
     /** 204 tanpa body. */
     @POST("auth/logout")
     suspend fun logout()
+
+    /** Mencabut token tertentu yang belum tersimpan di [com.chordin.app.data.local.TokenStore]. 204 tanpa body. */
+    @POST("auth/logout")
+    suspend fun revokeToken(@Header("Authorization") authorization: String)
 
     @GET("me")
     suspend fun me(): DataEnvelope<UserDto>

@@ -10,10 +10,12 @@ import com.chordin.app.data.remote.dto.LoginRequestDto
 import com.chordin.app.data.remote.dto.RegisterRequestDto
 import com.chordin.app.data.remote.safeApiCall
 import com.chordin.app.domain.User
+import java.io.IOException
 import java.security.GeneralSecurityException
 import javax.inject.Inject
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import retrofit2.HttpException
 
 class AuthRepository @Inject constructor(
     private val api: ChordInApi,
@@ -42,7 +44,20 @@ class AuthRepository @Inject constructor(
                 tokenStore.save(result.value.token)
                 ApiResult.Success(result.value.user.toDomain())
             } catch (_: GeneralSecurityException) {
+                revokeQuietly(result.value.token)
                 ApiResult.Failure(AppError.Storage)
             }
         }
+
+    /**
+     * Token yang tidak bisa disimpan tidak akan pernah dipakai lagi; cabut di server agar tidak aktif 30 hari.
+     * Best effort: kegagalan jaringan atau HTTP diabaikan, pembatalan tetap diteruskan.
+     */
+    private suspend fun revokeQuietly(token: String) {
+        try {
+            api.revokeToken("Bearer $token")
+        } catch (_: IOException) {
+        } catch (_: HttpException) {
+        }
+    }
 }

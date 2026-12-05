@@ -51,6 +51,17 @@ class AuthInterceptorTest {
     }
 
     @Test
+    fun `keeps an explicit authorization header`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(204))
+
+        apiWith(FakeTokenStore("stored-token")).revokeToken("Bearer fresh-token")
+
+        val request = server.takeRequest()
+        assertEquals("Bearer fresh-token", request.getHeader("Authorization"))
+        assertEquals("/api/v1/auth/logout", request.path)
+    }
+
+    @Test
     fun `omits authorization header without token`() = runTest {
         enqueueUser()
 

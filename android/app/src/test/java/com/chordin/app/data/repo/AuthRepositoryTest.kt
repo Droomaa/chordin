@@ -68,6 +68,21 @@ class AuthRepositoryTest {
         val repo = AuthRepository(api, failingStore, SessionManager(failingStore))
 
         assertEquals(ApiResult.Failure(AppError.Storage), repo.login("sandi@chordin.test", "password1"))
+        assertEquals(listOf("Bearer tok"), api.revokedAuthorizations)
+    }
+
+    @Test
+    fun `failed revoke after storage failure still maps to Storage`() = runTest {
+        api.onLogin = { AuthTokenDto(FakeChordInApi.USER, "tok") }
+        api.onRevoke = { throw FakeChordInApi.offline() }
+        val failingStore = object : com.chordin.app.data.local.TokenStore {
+            override suspend fun get(): String? = null
+            override suspend fun save(token: String) = throw GeneralSecurityException("keystore")
+            override suspend fun clear() = Unit
+        }
+        val repo = AuthRepository(api, failingStore, SessionManager(failingStore))
+
+        assertEquals(ApiResult.Failure(AppError.Storage), repo.login("sandi@chordin.test", "password1"))
     }
 
     @Test

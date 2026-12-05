@@ -43,6 +43,14 @@ class FakeChordInApi : ChordInApi {
         onLogout()
     }
 
+    var onRevoke: suspend (String) -> Unit = {}
+    val revokedAuthorizations = mutableListOf<String>()
+
+    override suspend fun revokeToken(authorization: String) {
+        revokedAuthorizations += authorization
+        onRevoke(authorization)
+    }
+
     override suspend fun me(): DataEnvelope<UserDto> = DataEnvelope(onMe())
 
     override suspend fun songs(page: Int, perPage: Int): PagedEnvelope<SongDto> = TODO()
