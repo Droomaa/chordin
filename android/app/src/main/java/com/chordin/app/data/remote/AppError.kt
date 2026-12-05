@@ -9,5 +9,8 @@ sealed interface AppError {
     data object TooManyRequests : AppError
     data object Network : AppError
     data object Server : AppError
+
+    /** Token dari server tidak bisa disimpan terenkripsi di perangkat (Keystore gagal). */
+    data object Storage : AppError
     data class Validation(val fields: Map<String, List<String>>) : AppError
 }

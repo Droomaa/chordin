@@ -1,0 +1,64 @@
+package com.chordin.app.data
+
+import com.chordin.app.data.remote.ChordInApi
+import com.chordin.app.data.remote.dto.AuthTokenDto
+import com.chordin.app.data.remote.dto.ChordDto
+import com.chordin.app.data.remote.dto.DataEnvelope
+import com.chordin.app.data.remote.dto.LoginRequestDto
+import com.chordin.app.data.remote.dto.PagedEnvelope
+import com.chordin.app.data.remote.dto.RegisterRequestDto
+import com.chordin.app.data.remote.dto.SongDetailDto
+import com.chordin.app.data.remote.dto.SongDto
+import com.chordin.app.data.remote.dto.UserDto
+import java.io.IOException
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.HttpException
+import retrofit2.Response
+
+/** ChordInApi palsu: setiap endpoint auth bisa diatur lewat lambda; endpoint lain tidak dipakai di tes ini. */
+class FakeChordInApi : ChordInApi {
+    var onLogin: suspend (LoginRequestDto) -> AuthTokenDto = { error("login not stubbed") }
+    var onRegister: suspend (RegisterRequestDto) -> AuthTokenDto = { error("register not stubbed") }
+    var onLogout: suspend () -> Unit = {}
+    var onMe: suspend () -> UserDto = { error("me not stubbed") }
+
+    val logins = mutableListOf<LoginRequestDto>()
+    val registrations = mutableListOf<RegisterRequestDto>()
+    var logoutCalls = 0
+        private set
+
+    override suspend fun login(body: LoginRequestDto): DataEnvelope<AuthTokenDto> {
+        logins += body
+        return DataEnvelope(onLogin(body))
+    }
+
+    override suspend fun register(body: RegisterRequestDto): DataEnvelope<AuthTokenDto> {
+        registrations += body
+        return DataEnvelope(onRegister(body))
+    }
+
+    override suspend fun logout() {
+        logoutCalls++
+        onLogout()
+    }
+
+    override suspend fun me(): DataEnvelope<UserDto> = DataEnvelope(onMe())
+
+    override suspend fun songs(page: Int, perPage: Int): PagedEnvelope<SongDto> = TODO()
+    override suspend fun song(id: Long): DataEnvelope<SongDetailDto> = TODO()
+    override suspend fun chords(difficulty: String?): DataEnvelope<List<ChordDto>> = TODO()
+    override suspend fun chord(slug: String): DataEnvelope<ChordDto> = TODO()
+    override suspend fun mockUpgrade(): DataEnvelope<UserDto> = TODO()
+
+    companion object {
+        val USER = UserDto(id = 1, name = "Sandi", email = "sandi@chordin.test", isPremium = false)
+
+        fun httpError(status: Int, body: String): HttpException =
+            HttpException(Response.error<Any>(status, body.toResponseBody("application/json".toMediaType())))
+
+        fun unauthenticated() = httpError(401, """{"message":"Unauthenticated.","code":"UNAUTHENTICATED"}""")
+
+        fun offline() = IOException("offline")
+    }
+}
