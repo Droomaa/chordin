@@ -70,3 +70,44 @@ Yang tidak diukur di M1: klip salah (tingkat salah lolos), chord D, A, E, Em, Dm
 ## Keputusan
 
 **GO** (kualitatif, sementara), diputuskan pemilik proyek 2026-12-05. Dievaluasi ulang di gerbang M5 (Task 21).
+
+---
+
+# Validasi akurasi M5 (gerbang Task 21)
+
+**Status gerbang: TERBUKA, menunggu rekaman dari HP fisik oleh pemilik proyek.** Belum ada keputusan GO atau NO-GO. Task 22 dan seterusnya tidak dikerjakan sebelum gerbang ini diputuskan (CLAUDE.md: gerbang akurasi tidak boleh dilewati tanpa pemilik proyek).
+
+Sumber: plan Task 21, PRD v2 Milestone M5 ("Validasi akurasi diulang dan lolos"), kriteria di bagian M1 di atas.
+
+## Kondisi saat disiapkan (2026-12-06)
+
+- Layar produksi Belajar Chord (Task 20) sudah memakai `CameraPreview`, `HandTracker`, dan `TrackerEngine` yang sama dengan layar ChordIn Spike. Konstanta `TrackerConfig` tidak berubah sejak M1 (`CELL_MARGIN=0.2`, `HOLD_FRAMES=10`, `EMA_ALPHA=0.4`, `MIN_HAND_CONFIDENCE=0.5`).
+- `ReplayAccuracyTest` dijalankan 2026-12-06: **di-skip**, karena `src/test/resources/recordings/` belum berisi rekaman. Belum ada angka akurasi M5.
+- Belum diuji dengan tangan sungguhan: "Perfect!" di layar produksi. Di emulator, jalurnya hanya diuji lewat `LearnViewModelTest` dengan `TrackerEngine` asli.
+- Catatan performa dari M1 (analisis di bawah 15 FPS, latensi sekitar 0,5 detik di HP fisik, delegate belum dicek) masih terbuka.
+
+## Protokol M5 (HP fisik)
+
+Minimal sesuai plan Task 21: **3 klip benar dan 3 klip salah per chord** untuk 8 chord trackable (C, G, D, A, E, Am, Em, Dm), total minimal 48 klip. Protokol lengkap 10 + 10 per chord (bagian M1) tetap lebih kuat bila waktu cukup.
+
+1. Pasang debug APK terbaru (`gradlew.bat :app:assembleDebug`) di HP arm64.
+2. Cek delegate dulu: buka Belajar → pilih chord → Mulai, lalu `adb logcat -s HandTracker`. Catat apakah ada `falling back to CPU`.
+3. Uji layar produksi: Belajar → Satu chord → C → kalibrasi → Mulai → tahan posisi benar. Catat apakah "Perfect!" muncul dan kira-kira berapa detik. Ulangi untuk satu lagu free (mis. Stand By Me) sampai layar "Lagu selesai!".
+4. Rekam klip lewat **ChordIn Spike** (debug), karena layar produksi sengaja tidak punya perekam (privasi: `LandmarkRecorder` hanya di build debug). Pipeline tracker-nya sama. Langkah rekam, panjang klip, dan definisi klip salah sama dengan bagian "Protokol rekam" M1. Bagi klip di cahaya terang dan redup.
+5. `adb pull /sdcard/Android/data/com.chordin.app/files/recordings`, lalu taruh di `android/app/src/test/resources/recordings/bright/` atau `.../dim/`.
+6. Jalankan `gradlew.bat :app:testDebugUnitTest --tests "com.chordin.app.vision.ReplayAccuracyTest"`. Target total: benar terdeteksi minimal 80%, salah lolos maksimal 10%.
+7. Tulis tabel per chord dan per kondisi cahaya di bagian Hasil M5 di bawah, termasuk chord yang gagal.
+
+## Bila di bawah target (keputusan pemilik proyek)
+
+- Chord gagal (benar di bawah target atau salah lolos di atas target): tandai `is_trackable = false` di `ChordSeeder`, ulangi replay.
+- Atau setel konstanta di `TrackerConfig` (hanya file itu), ulangi replay. Perubahan konstanta wajib dicatat di sini.
+- Bila target total tetap tidak tercapai: opsi PRD (batasi chord yang dilacak, ubah posisi kamera, atau turunkan klaim menjadi indikator perkiraan). Ini keputusan pemilik proyek.
+
+## Hasil M5
+
+Belum ada. Diisi setelah rekaman diputar ulang.
+
+## Keputusan M5
+
+Belum diputuskan.
