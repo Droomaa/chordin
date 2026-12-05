@@ -1,8 +1,12 @@
 # Validasi akurasi M1 (gerbang)
 
-**Status gerbang: MENUNGGU DATA.** Harness replay sudah siap, tetapi belum ada rekaman dari HP fisik. Task 14 dan seterusnya belum boleh dimulai sampai gerbang ini diputuskan (CLAUDE.md, aturan 5).
+**Status gerbang: GO (kualitatif, sementara), diputuskan pemilik proyek 2026-12-05.** Lihat Ruling di bawah; dievaluasi ulang di gerbang M5 (Task 21).
 
 Sumber: PRD v2 bagian Tujuan (#5), Metrik keberhasilan, dan Strategi pengujian dan validasi akurasi; plan Task 8.
+
+> **Ruling:** Gate M1 kualitatif (uji langsung Am, C, G × 3 percobaan + 1 percobaan redup), bukan 160 klip. ReplayAccuracyTest tetap di-skip. Keputusan sementara, dievaluasi ulang di gate M5 Task 21.
+
+Kriteria dan protokol 160 klip di bawah tidak dijalankan untuk M1 karena keterbatasan waktu. Keduanya tetap berlaku sebagai acuan untuk gerbang M5. Kode dan ambang (`AccuracyReplay`, `TrackerConfig`) tidak diubah.
 
 ## Kriteria
 
@@ -42,21 +46,27 @@ Tes mencetak tabel per chord, ringkasan per kondisi cahaya, dan menegaskan targe
 
 | Metrik | Target PRD | Cara ukur di HP fisik | Hasil |
 | --- | --- | --- | --- |
-| Analisis MediaPipe | minimal 15 FPS | Angka "Analisis: N FPS" di layar ChordIn Spike | belum diukur |
-| Preview kamera | minimal 30 FPS | Android Studio Profiler atau opsi developer Profile HWUI rendering | belum diukur |
-| Latensi jari ke indikator | maksimal 200 ms | Rekam layar 60 FPS, hitung frame dari jari bergerak sampai status berubah | belum diukur |
-| Delegate | GPU | Logcat tag `HandTracker`: ada `falling back to CPU` atau tidak | belum diukur |
+| Analisis MediaPipe | minimal 15 FPS | Angka "Analisis: N FPS" di layar ChordIn Spike | HP fisik: di bawah 15 FPS (angka pasti tidak dicatat), **di bawah target** |
+| Preview kamera | minimal 30 FPS | Android Studio Profiler atau opsi developer Profile HWUI rendering | HP fisik: mulus menurut pengamatan, FPS tidak diukur |
+| Latensi jari ke indikator | maksimal 200 ms | Rekam layar 60 FPS, hitung frame dari jari bergerak sampai status berubah | HP fisik: perkiraan sekitar 0,5 detik, tidak dihitung dari rekaman layar, **di atas target** |
+| Delegate | GPU | Logcat tag `HandTracker`: ada `falling back to CPU` atau tidak | HP fisik: belum dicek |
 
 Di emulator (2026-11-28): delegate GPU gagal saat inferensi dan jatuh ke CPU, analisis sekitar 0,5 hasil per detik.
 
+Catatan HP fisik: analisis di bawah 15 FPS dan latensi sekitar 0,5 detik belum memenuhi target PRD. Delegate belum dicek; bila HandTracker jatuh ke CPU, itu bisa menjelaskan keduanya. Perlu dicek sebelum gerbang M5.
+
 ## Hasil
 
-Belum ada. Setelah replay, tempel tabel dari stdout di sini beserta konstanta `TrackerConfig` yang dipakai.
+Uji langsung di HP fisik (arm64) oleh pemilik proyek, tanpa rekaman, dengan konstanta `TrackerConfig` bawaan (`CELL_MARGIN=0.2`, `HOLD_FRAMES=10`, `EMA_ALPHA=0.4`, `MIN_HAND_CONFIDENCE=0.5`):
 
-| Chord | Klip benar | Klip salah | Benar terdeteksi | Salah lolos | Keputusan |
-| --- | --- | --- | --- | --- | --- |
-| Total | 0 | 0 | - | - | data kurang |
+| Uji | Hasil |
+| --- | --- |
+| Am, C, G × 3 percobaan (cahaya normal) | Status mengikuti jari dengan benar di 9 dari 9 percobaan; tidak ada yang meleset |
+| Waktu rata-rata sampai "Perfect!" | Lebih dari 3 detik (angka pasti tidak dicatat) |
+| Am, 1 percobaan redup | Status mengikuti jari; "Perfect!" muncul |
+
+Yang tidak diukur di M1: klip salah (tingkat salah lolos), chord D, A, E, Em, Dm, dan replay `ReplayAccuracyTest` (tetap di-skip karena tidak ada rekaman).
 
 ## Keputusan
 
-Belum diputuskan.
+**GO** (kualitatif, sementara), diputuskan pemilik proyek 2026-12-05. Dievaluasi ulang di gerbang M5 (Task 21).
