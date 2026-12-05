@@ -19,4 +19,8 @@ object Routes {
     fun learnSong(id: Long): String = "learn/song/$id"
 
     fun learnChord(slug: String): String = "learn/chord/$slug"
+
+    const val CHORD_DETAIL = "library/{slug}"
+
+    fun chordDetail(slug: String): String = "library/$slug"
 }

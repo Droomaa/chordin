@@ -15,6 +15,8 @@ import androidx.navigation.navArgument
 import com.chordin.app.data.repo.StartDestination
 import com.chordin.app.ui.auth.AuthRoute
 import com.chordin.app.ui.home.HomeRoute
+import com.chordin.app.ui.library.ChordDetailRoute
+import com.chordin.app.ui.library.LibraryRoute
 import com.chordin.app.ui.profile.ProfileRoute
 import com.chordin.app.ui.splash.SplashScreen
 import com.chordin.app.ui.splash.SplashUiState
@@ -58,7 +60,13 @@ fun AppNavHost(app: AppViewModel, navController: NavHostController = rememberNav
             HomeRoute(onTab = openTab, onOpen = { route -> navController.navigate(route) { launchSingleTop = true } })
         }
         composable(Routes.LIBRARY) {
-            ComingSoonTab(Tab.LIBRARY, "Chord Library", "Kumpulan chord dan diagramnya segera hadir di sini.", isPremium, openTab)
+            LibraryRoute(isPremium, onTab = openTab, onChord = { navController.navigate(Routes.chordDetail(it)) { launchSingleTop = true } })
+        }
+        composable(Routes.CHORD_DETAIL, arguments = listOf(navArgument(Routes.ARG_SLUG) { type = NavType.StringType })) {
+            ChordDetailRoute(
+                onBack = { navController.popBackStack() },
+                onPractice = { navController.navigate(Routes.learnChord(it)) { launchSingleTop = true } },
+            )
         }
         composable(Routes.LEARN) {
             ComingSoonTab(Tab.LEARN, "Latihan apa sekarang?", "Latihan chord dan lagu dengan kamera segera hadir di sini.", isPremium, openTab)
