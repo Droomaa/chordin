@@ -43,7 +43,7 @@ class SpikeTrackerActivity : ComponentActivity() {
             onRequestPermission = {},
         )
         setContent {
-            ChordInTheme(dynamicColor = false) {
+            ChordInTheme {
                 val state by vm.state.collectAsStateWithLifecycle()
                 var permission by remember { mutableStateOf(currentPermission()) }
                 val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
