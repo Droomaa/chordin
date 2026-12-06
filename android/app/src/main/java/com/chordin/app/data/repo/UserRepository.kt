@@ -35,6 +35,14 @@ class UserRepository @Inject constructor(
         _current.value = user
     }
 
+    /**
+     * Server menolak dengan 403 PREMIUM_REQUIRED: cache yang masih premium sudah basi (mis. langganan
+     * berakhir saat aplikasi terbuka), jadi diturunkan ke Free agar navbar dan Subscribe memakai status server.
+     */
+    fun onPremiumRequired() {
+        _current.value = _current.value?.copy(isPremium = false)
+    }
+
     fun clear() {
         _current.value = null
     }

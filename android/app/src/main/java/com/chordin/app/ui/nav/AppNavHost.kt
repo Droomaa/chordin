@@ -86,10 +86,10 @@ fun AppNavHost(app: AppViewModel, navController: NavHostController = rememberNav
         }
         // Layar kamera tanpa navbar (DESIGN.md #6); 403 PREMIUM_REQUIRED membuka Subscribe (PRD).
         composable(Routes.LEARN_SONG, arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.LongType })) {
-            LearnRoute(onBack = { navController.popBackStack() }, onSubscribe = { navController.openSubscribe(premium, origin = Routes.HOME) })
+            LearnRoute(onBack = { navController.popBackStack() }, onSubscribe = { navController.openSubscribeAfterRejection() })
         }
         composable(Routes.LEARN_CHORD, arguments = listOf(navArgument(Routes.ARG_SLUG) { type = NavType.StringType })) {
-            LearnRoute(onBack = { navController.popBackStack() }, onSubscribe = { navController.openSubscribe(premium, origin = Routes.HOME) })
+            LearnRoute(onBack = { navController.popBackStack() }, onSubscribe = { navController.openSubscribeAfterRejection() })
         }
         composable(Routes.PROFILE) {
             ProfileRoute(
@@ -134,6 +134,12 @@ private fun NavHostController.openSubscribe(isPremium: Boolean, origin: String) 
         launchSingleTop = true
     }
 }
+
+/**
+ * Layar Belajar hanya meminta Subscribe setelah server menolak dengan 403 PREMIUM_REQUIRED, jadi user pasti
+ * bukan premium walaupun state navbar belum sempat diperbarui.
+ */
+private fun NavHostController.openSubscribeAfterRejection() = openSubscribe(isPremium = false, origin = Routes.HOME)
 
 /** Keluar dari Subscribe ke [route] tanpa menyisakan Subscribe di back stack. */
 private fun NavHostController.replaceSubscribeWith(route: String) {

@@ -11,6 +11,8 @@ import com.chordin.app.data.remote.dto.ChordDto
 import com.chordin.app.data.remote.dto.SongChordDto
 import com.chordin.app.data.remote.dto.SongChordRefDto
 import com.chordin.app.data.remote.dto.SongDetailDto
+import com.chordin.app.data.repo.UserRepository
+import com.chordin.app.domain.User
 import com.chordin.app.domain.FingerId
 import com.chordin.app.ui.nav.Routes
 import com.chordin.app.vision.Calibration
@@ -29,6 +31,7 @@ class LearnViewModelTest {
     val main = MainDispatcherRule()
 
     private val api = FakeChordInApi()
+    private val users = UserRepository(api, SessionManager(FakeTokenStore("tok")))
 
     /** Kalibrasi identitas: piksel overlay = koordinat fretboard. */
     private val identity = Calibration(Point2(0f, 0f), Point2(0f, 1f), Point2(1f, 0f), Point2(1f, 1f))
@@ -57,12 +60,12 @@ class LearnViewModelTest {
                 chords = chords.mapIndexed { i, c -> SongChordDto(i + 1, chord = ref(c)) },
             )
         }
-        return LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), SavedStateHandle(mapOf(Routes.ARG_ID to 7L)))
+        return LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), users, SavedStateHandle(mapOf(Routes.ARG_ID to 7L)))
     }
 
     private fun chordViewModel(chord: ChordDto): LearnViewModel {
         api.onChord = { chord }
-        return LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), SavedStateHandle(mapOf(Routes.ARG_SLUG to chord.slug)))
+        return LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), users, SavedStateHandle(mapOf(Routes.ARG_SLUG to chord.slug)))
     }
 
     private fun LearnViewModel.running(): LearnViewModel = apply {
@@ -231,7 +234,7 @@ class LearnViewModelTest {
     @Test
     fun `premium required song shows content error`() {
         api.onSong = { throw FakeChordInApi.httpError(403, """{"message":"x","code":"PREMIUM_REQUIRED"}""") }
-        val vm = LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), SavedStateHandle(mapOf(Routes.ARG_ID to 3L)))
+        val vm = LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), users, SavedStateHandle(mapOf(Routes.ARG_ID to 3L)))
 
         assertEquals(LearnPhase.ContentError, vm.state.value.phase)
         assertEquals(AppError.PremiumRequired, vm.state.value.error)
@@ -240,7 +243,7 @@ class LearnViewModelTest {
     @Test
     fun `premium required requests subscribe exactly once`() {
         api.onSong = { throw FakeChordInApi.httpError(403, """{"message":"x","code":"PREMIUM_REQUIRED"}""") }
-        val vm = LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), SavedStateHandle(mapOf(Routes.ARG_ID to 3L)))
+        val vm = LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), users, SavedStateHandle(mapOf(Routes.ARG_ID to 3L)))
         assertTrue(vm.state.value.openSubscribe)
 
         vm.onSubscribeOpened()
@@ -250,9 +253,19 @@ class LearnViewModelTest {
     }
 
     @Test
+    fun `premium required marks stale premium user as free before subscribe`() {
+        users.set(User(1, "Sandi", "sandi@chordin.test", isPremium = true))
+        api.onSong = { throw FakeChordInApi.httpError(403, """{"message":"x","code":"PREMIUM_REQUIRED"}""") }
+        val vm = LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), users, SavedStateHandle(mapOf(Routes.ARG_ID to 3L)))
+
+        assertTrue(vm.state.value.openSubscribe)
+        assertEquals(false, users.current.value?.isPremium)
+    }
+
+    @Test
     fun `network error does not request subscribe`() {
         api.onChord = { throw FakeChordInApi.offline() }
-        val vm = LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), SavedStateHandle(mapOf(Routes.ARG_SLUG to "c")))
+        val vm = LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), users, SavedStateHandle(mapOf(Routes.ARG_SLUG to "c")))
 
         assertFalse(vm.state.value.openSubscribe)
     }
@@ -261,7 +274,7 @@ class LearnViewModelTest {
     fun `retry after network error loads content`() {
         var fail = true
         api.onChord = { if (fail) throw FakeChordInApi.offline() else ChordFixtures.C }
-        val vm = LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), SavedStateHandle(mapOf(Routes.ARG_SLUG to "c")))
+        val vm = LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), users, SavedStateHandle(mapOf(Routes.ARG_SLUG to "c")))
         assertEquals(AppError.Network, vm.state.value.error)
 
         fail = false

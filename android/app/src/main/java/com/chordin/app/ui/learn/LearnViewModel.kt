@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.chordin.app.data.remote.ApiResult
 import com.chordin.app.data.remote.AppError
+import com.chordin.app.data.repo.UserRepository
 import com.chordin.app.domain.ChordTarget
 import com.chordin.app.ui.nav.Routes
 import com.chordin.app.vision.Calibration
@@ -57,6 +58,7 @@ data class LearnUiState(
 @HiltViewModel
 class LearnViewModel @Inject constructor(
     private val loader: LearnLoader,
+    private val userRepository: UserRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -88,12 +90,15 @@ class LearnViewModel @Inject constructor(
                 else -> ApiResult.Failure(AppError.NotFound)
             }
             when (result) {
-                is ApiResult.Failure -> _state.update {
-                    it.copy(
-                        phase = LearnPhase.ContentError,
-                        error = result.error,
-                        openSubscribe = result.error == AppError.PremiumRequired,
-                    )
+                is ApiResult.Failure -> {
+                    if (result.error == AppError.PremiumRequired) userRepository.onPremiumRequired()
+                    _state.update {
+                        it.copy(
+                            phase = LearnPhase.ContentError,
+                            error = result.error,
+                            openSubscribe = result.error == AppError.PremiumRequired,
+                        )
+                    }
                 }
                 is ApiResult.Success -> synchronized(lock) {
                     session = result.value

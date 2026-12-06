@@ -34,6 +34,22 @@ class UserRepositoryTest {
     }
 
     @Test
+    fun `premium required downgrades cached user to free`() = runTest {
+        repo.set(User(1, "Sandi", "sandi@chordin.test", isPremium = true))
+
+        repo.onPremiumRequired()
+
+        assertEquals(User(1, "Sandi", "sandi@chordin.test", isPremium = false), repo.current.value)
+    }
+
+    @Test
+    fun `premium required without cached user stays empty`() = runTest {
+        repo.onPremiumRequired()
+
+        assertNull(repo.current.value)
+    }
+
+    @Test
     fun `clear removes current user`() = runTest {
         repo.set(User(1, "Sandi", "sandi@chordin.test", isPremium = false))
 
