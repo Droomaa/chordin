@@ -46,6 +46,8 @@ data class LearnUiState(
     val frontCamera: Boolean = true,
     /** HandLandmarker gagal dibuat (model tidak ada atau native lib tidak cocok). */
     val trackerUnavailable: Boolean = false,
+    /** Server menolak dengan PREMIUM_REQUIRED; layar membuka Subscribe sekali lalu memanggil onSubscribeOpened. */
+    val openSubscribe: Boolean = false,
 )
 
 /**
@@ -86,7 +88,13 @@ class LearnViewModel @Inject constructor(
                 else -> ApiResult.Failure(AppError.NotFound)
             }
             when (result) {
-                is ApiResult.Failure -> _state.update { it.copy(phase = LearnPhase.ContentError, error = result.error) }
+                is ApiResult.Failure -> _state.update {
+                    it.copy(
+                        phase = LearnPhase.ContentError,
+                        error = result.error,
+                        openSubscribe = result.error == AppError.PremiumRequired,
+                    )
+                }
                 is ApiResult.Success -> synchronized(lock) {
                     session = result.value
                     engine = null
@@ -187,6 +195,8 @@ class LearnViewModel @Inject constructor(
     fun switchCamera() = _state.update { it.copy(frontCamera = !it.frontCamera) }
 
     fun onTrackerUnavailable() = _state.update { it.copy(trackerUnavailable = true) }
+
+    fun onSubscribeOpened() = _state.update { it.copy(openSubscribe = false) }
 
     private fun moveNext() {
         synchronized(lock) {

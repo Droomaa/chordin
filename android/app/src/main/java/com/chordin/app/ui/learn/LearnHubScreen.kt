@@ -47,13 +47,12 @@ import com.chordin.app.ui.components.AppButton
 import com.chordin.app.ui.components.AppIcons
 import com.chordin.app.ui.components.BottomSheet
 import com.chordin.app.ui.components.EmptyCard
-import com.chordin.app.ui.components.ErrorCard
 import com.chordin.app.ui.components.ScreenTitle
 import com.chordin.app.ui.components.SkeletonBlock
 import com.chordin.app.ui.components.SquareTile
 import com.chordin.app.ui.home.HomeState
 import com.chordin.app.ui.home.HomeViewModel
-import com.chordin.app.ui.home.homeErrorText
+import com.chordin.app.ui.common.ErrorView
 import com.chordin.app.ui.library.LibraryState
 import com.chordin.app.ui.library.LibraryViewModel
 import com.chordin.app.ui.nav.BottomBarSpace
@@ -187,7 +186,7 @@ private fun ChordPickerSheet(state: LibraryState, onRetry: () -> Unit, onDismiss
         SheetHeader("Pilih chord", "Chord barre belum bisa dinilai kamera.")
         when (state) {
             LibraryState.Loading -> repeat(2) { SkeletonBlock(height = 56.dp, radius = 16.dp); Spacer(Modifier.height(11.dp)) }
-            is LibraryState.Error -> ErrorCard("Gagal memuat chord", homeErrorText(state.error), onRetry)
+            is LibraryState.Error -> ErrorView(state.error, onRetry, title = "Gagal memuat chord")
             is LibraryState.Content -> {
                 val chosen = LearnPicks.chord(state.all, selected)
                 if (chosen == null) {
@@ -262,7 +261,7 @@ private fun SongPickerSheet(
         SheetHeader("Pilih lagu", "Chord-nya muncul berurutan, satu per satu.")
         when (state) {
             HomeState.Loading -> repeat(3) { SkeletonBlock(height = 62.dp, radius = 18.dp); Spacer(Modifier.height(9.dp)) }
-            is HomeState.Error -> ErrorCard("Gagal memuat lagu", homeErrorText(state.error), onRetry)
+            is HomeState.Error -> ErrorView(state.error, onRetry, title = "Gagal memuat lagu")
             is HomeState.Content -> {
                 val chosen = LearnPicks.song(state.songs, selected)
                 if (state.songs.isEmpty()) {

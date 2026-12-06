@@ -238,6 +238,26 @@ class LearnViewModelTest {
     }
 
     @Test
+    fun `premium required requests subscribe exactly once`() {
+        api.onSong = { throw FakeChordInApi.httpError(403, """{"message":"x","code":"PREMIUM_REQUIRED"}""") }
+        val vm = LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), SavedStateHandle(mapOf(Routes.ARG_ID to 3L)))
+        assertTrue(vm.state.value.openSubscribe)
+
+        vm.onSubscribeOpened()
+
+        assertFalse(vm.state.value.openSubscribe)
+        assertEquals(LearnPhase.ContentError, vm.state.value.phase)
+    }
+
+    @Test
+    fun `network error does not request subscribe`() {
+        api.onChord = { throw FakeChordInApi.offline() }
+        val vm = LearnViewModel(LearnLoader(api, SessionManager(FakeTokenStore("tok"))), SavedStateHandle(mapOf(Routes.ARG_SLUG to "c")))
+
+        assertFalse(vm.state.value.openSubscribe)
+    }
+
+    @Test
     fun `retry after network error loads content`() {
         var fail = true
         api.onChord = { if (fail) throw FakeChordInApi.offline() else ChordFixtures.C }

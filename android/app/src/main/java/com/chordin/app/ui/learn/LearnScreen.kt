@@ -36,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,11 +62,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chordin.app.data.remote.AppError
+import com.chordin.app.ui.common.ErrorView
+import com.chordin.app.ui.common.appErrorText
 import com.chordin.app.ui.components.AppButton
 import com.chordin.app.ui.components.AppIcons
 import com.chordin.app.ui.components.ButtonKind
 import com.chordin.app.ui.components.EmptyCard
-import com.chordin.app.ui.components.ErrorCard
 import com.chordin.app.ui.components.SquareButton
 import com.chordin.app.ui.components.SquareTile
 import com.chordin.app.ui.theme.AppColors
@@ -115,6 +117,14 @@ fun LearnRoute(onBack: () -> Unit, onSubscribe: () -> Unit, viewModel: LearnView
         onPauseOrDispose { }
     }
     KeepScreenOn()
+    // PRD: 403 PREMIUM_REQUIRED membuka Subscribe. Flag di ViewModel menjaga agar hanya sekali,
+    // sehingga kembali dari Subscribe menampilkan kartu premium, bukan membuka Subscribe lagi.
+    LaunchedEffect(state.openSubscribe) {
+        if (state.openSubscribe) {
+            viewModel.onSubscribeOpened()
+            onSubscribe()
+        }
+    }
 
     LearnScreen(
         state = state,
@@ -171,7 +181,12 @@ fun LearnScreen(state: LearnUiState, actions: LearnActions) {
                 if (error == AppError.PremiumRequired) {
                     PremiumCard(actions.onSubscribe, actions.onBack)
                 } else {
-                    ErrorCard("Gagal memuat latihan", learnErrorText(error), actions.onRetry)
+                    ErrorView(
+                        error = error ?: AppError.Server,
+                        onRetry = actions.onRetry,
+                        title = "Gagal memuat latihan",
+                        message = learnErrorText(error),
+                    )
                     Spacer(Modifier.height(12.dp))
                     AppButton("Kembali", actions.onBack, kind = ButtonKind.Secondary)
                 }
@@ -195,9 +210,8 @@ fun LearnScreen(state: LearnUiState, actions: LearnActions) {
 const val EMPTY_PLAYABLE = "Lagu ini belum bisa dilatih dengan kamera."
 
 fun learnErrorText(error: AppError?): String = when (error) {
-    AppError.Network -> "Tidak bisa terhubung ke server. Cek koneksimu, lalu coba lagi."
     AppError.NotFound -> "Lagu atau chord ini tidak ditemukan."
-    else -> "Server sedang bermasalah. Coba lagi sebentar."
+    else -> appErrorText(error ?: AppError.Server)
 }
 
 @Composable

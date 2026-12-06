@@ -1,10 +1,13 @@
 package com.chordin.app.ui.subscribe
 
-/** Copy pesan gagal di layar Subscribe. */
-fun subscribeMessageText(message: SubscribeMessage): String = when (message) {
-    SubscribeMessage.NETWORK -> "Tidak bisa terhubung ke server. Cek koneksimu, lalu coba lagi."
+import com.chordin.app.data.remote.AppError
+import com.chordin.app.ui.common.ErrorMessages
+
+/** Copy pesan gagal di layar Subscribe; pesan koneksi dan server dari [ErrorMessages]. */
+fun subscribeMessageText(message: SubscribeMessage, debug: Boolean = false, baseUrl: String = ""): String = when (message) {
+    SubscribeMessage.NETWORK -> ErrorMessages.forError(AppError.Network, debug, baseUrl)
     SubscribeMessage.UNAVAILABLE -> "Langganan belum tersedia saat ini."
-    SubscribeMessage.SERVER -> "Server sedang bermasalah. Coba lagi sebentar."
+    SubscribeMessage.SERVER -> ErrorMessages.SERVER
 }
 
 enum class BenefitKind { ORIGINAL_CHORDS, NGULIK, TABLATURE, SONG_REQUEST }

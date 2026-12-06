@@ -37,10 +37,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chordin.app.domain.ChordSummary
 import com.chordin.app.domain.Difficulty
 import com.chordin.app.ui.components.EmptyCard
-import com.chordin.app.ui.components.ErrorCard
 import com.chordin.app.ui.components.ScreenTitle
 import com.chordin.app.ui.components.SkeletonBlock
-import com.chordin.app.ui.home.homeErrorText
+import com.chordin.app.ui.common.ErrorView
 import com.chordin.app.ui.nav.BottomBarSpace
 import com.chordin.app.ui.nav.Tab
 import com.chordin.app.ui.nav.TabScaffold
@@ -85,7 +84,7 @@ fun LibraryScreen(
             when (state) {
                 LibraryState.Loading -> items(6) { SkeletonBlock(height = 132.dp, radius = 24.dp) }
                 is LibraryState.Error -> item(span = { GridItemSpan(2) }) {
-                    ErrorCard("Chord gagal dimuat", homeErrorText(state.error), onRetry)
+                    ErrorView(state.error, onRetry, title = "Chord gagal dimuat")
                 }
                 is LibraryState.Content ->
                     if (state.visible.isEmpty()) item(span = { GridItemSpan(2) }) { EmptyCard("Belum ada chord di kategori ini.") }

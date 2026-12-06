@@ -1,7 +1,5 @@
 package com.chordin.app.ui.nav
 
-import com.chordin.app.ui.learn.LearnHubRoute
-import com.chordin.app.ui.learn.LearnRoute
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,9 +12,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.chordin.app.BuildConfig
 import com.chordin.app.data.repo.StartDestination
 import com.chordin.app.ui.auth.AuthRoute
 import com.chordin.app.ui.home.HomeRoute
+import com.chordin.app.ui.learn.LearnHubRoute
+import com.chordin.app.ui.learn.LearnRoute
 import com.chordin.app.ui.library.ChordDetailRoute
 import com.chordin.app.ui.library.LibraryRoute
 import com.chordin.app.ui.profile.ProfileRoute
@@ -53,7 +54,11 @@ fun AppNavHost(app: AppViewModel, navController: NavHostController = rememberNav
                 }
             }
             val retry = current is SplashUiState.Ready && current.destination == StartDestination.Retry
-            SplashScreen(showRetry = retry, onRetry = splash::retry)
+            SplashScreen(
+                showRetry = retry,
+                onRetry = splash::retry,
+                debugBaseUrl = if (BuildConfig.DEBUG) BuildConfig.API_BASE_URL else null,
+            )
         }
         composable(Routes.LOGIN) {
             AuthRoute(onLoggedIn = { navController.resetTo(Routes.HOME) })

@@ -35,11 +35,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.chordin.app.data.remote.AppError
 import com.chordin.app.domain.SongSummary
 import com.chordin.app.ui.components.AppIcons
 import com.chordin.app.ui.components.EmptyCard
-import com.chordin.app.ui.components.ErrorCard
+import com.chordin.app.ui.common.ErrorView
 import com.chordin.app.ui.components.Pill
 import com.chordin.app.ui.components.SectionTitle
 import com.chordin.app.ui.components.SkeletonBlock
@@ -89,7 +88,7 @@ fun HomeScreen(
             when (state) {
                 HomeState.Loading -> items(6) { SkeletonBlock(height = 64.dp) }
                 is HomeState.Error -> item {
-                    ErrorCard("Daftar lagu gagal dimuat", homeErrorText(state.error), onRetry)
+                    ErrorView(state.error, onRetry, title = "Daftar lagu gagal dimuat")
                 }
                 is HomeState.Content ->
                     if (state.songs.isEmpty()) item { EmptyCard("Belum ada lagu. Coba lagi nanti.") }
@@ -97,11 +96,6 @@ fun HomeScreen(
             }
         }
     }
-}
-
-fun homeErrorText(error: AppError): String = when (error) {
-    AppError.Network -> "Tidak bisa terhubung ke server. Cek koneksimu, lalu coba lagi."
-    else -> "Server sedang bermasalah. Coba lagi sebentar."
 }
 
 @Composable

@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.chordin.app.BuildConfig
 import com.chordin.app.domain.User
 import com.chordin.app.ui.components.AppButton
 import com.chordin.app.ui.components.AppIcons
@@ -107,7 +108,7 @@ fun AuthScreen(state: AuthUiState, actions: AuthActions, modifier: Modifier = Mo
             ModeSwitch(state.mode, enabled = !state.loading, onChange = actions.onModeChange)
             Spacer(Modifier.height(20.dp))
             state.message?.let {
-                ErrorBox(authMessageText(it))
+                ErrorBox(authMessageText(it, BuildConfig.DEBUG, BuildConfig.API_BASE_URL))
                 Spacer(Modifier.height(20.dp))
             }
             if (register) {

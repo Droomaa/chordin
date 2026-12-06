@@ -30,10 +30,10 @@ import com.chordin.app.data.remote.AppError
 import com.chordin.app.domain.ChordSummary
 import com.chordin.app.ui.components.AppButton
 import com.chordin.app.ui.components.AppIcons
-import com.chordin.app.ui.components.ErrorCard
 import com.chordin.app.ui.components.SkeletonBlock
 import com.chordin.app.ui.components.SquareButton
-import com.chordin.app.ui.home.homeErrorText
+import com.chordin.app.ui.common.ErrorView
+import com.chordin.app.ui.common.appErrorText
 import com.chordin.app.ui.theme.AppColors
 import com.chordin.app.ui.theme.sticker
 import com.chordin.app.ui.theme.textStyle
@@ -58,10 +58,11 @@ fun ChordDetailScreen(state: ChordDetailState, onBack: () -> Unit, onPractice: (
                 Spacer(Modifier.height(16.dp))
                 SkeletonBlock(height = 350.dp, radius = 24.dp)
             }
-            is ChordDetailState.Error -> ErrorCard(
-                if (state.error == AppError.NotFound) "Chord tidak ditemukan" else "Chord gagal dimuat",
-                if (state.error == AppError.NotFound) "Chord ini tidak ada di Library." else homeErrorText(state.error),
-                onRetry,
+            is ChordDetailState.Error -> ErrorView(
+                error = state.error,
+                onRetry = onRetry,
+                title = if (state.error == AppError.NotFound) "Chord tidak ditemukan" else "Chord gagal dimuat",
+                message = if (state.error == AppError.NotFound) "Chord ini tidak ada di Library." else appErrorText(state.error),
             )
             is ChordDetailState.Content -> Detail(state.chord, onPractice)
         }

@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.chordin.app.BuildConfig
 import com.chordin.app.ui.components.AppButton
 import com.chordin.app.ui.components.AppIcons
 import com.chordin.app.ui.components.BodyText
@@ -96,7 +97,7 @@ fun SubscribeScreen(state: SubscribeUiState, onTab: (Tab) -> Unit, onBack: () ->
             ) {
                 state.message?.let { message ->
                     Text(
-                        subscribeMessageText(message),
+                        subscribeMessageText(message, BuildConfig.DEBUG, BuildConfig.API_BASE_URL),
                         style = textStyle(14, FontWeight.Bold, AppColors.Red, 20),
                         modifier = Modifier.fillMaxWidth()
                             .sticker(RoundedCornerShape(16.dp), AppColors.RedSoft, borderColor = AppColors.Red)

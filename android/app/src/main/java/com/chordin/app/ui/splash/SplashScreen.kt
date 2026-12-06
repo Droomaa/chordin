@@ -33,10 +33,10 @@ import com.chordin.app.ui.theme.textStyle
 
 /**
  * Splash (desain tim frontend). Saat [showRetry], menampilkan "Gagal terhubung" dengan tombol coba lagi;
- * token tetap tersimpan (PRD F1).
+ * token tetap tersimpan (PRD F1). [debugBaseUrl] diisi hanya di build debug agar alamat server terlihat.
  */
 @Composable
-fun SplashScreen(showRetry: Boolean, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun SplashScreen(showRetry: Boolean, onRetry: () -> Unit, modifier: Modifier = Modifier, debugBaseUrl: String? = null) {
     Column(
         modifier.fillMaxSize().background(AppColors.Purple).statusBarsPadding().navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -65,6 +65,15 @@ fun SplashScreen(showRetry: Boolean, onRetry: () -> Unit, modifier: Modifier = M
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 32.dp),
                 )
+                if (debugBaseUrl != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "Server: $debugBaseUrl",
+                        style = textStyle(13, color = AppColors.White, lineHeight = 18),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 32.dp),
+                    )
+                }
             } else {
                 CircularProgressIndicator(Modifier.size(28.dp), color = AppColors.White, strokeWidth = 3.dp)
             }
