@@ -75,7 +75,7 @@ Yang tidak diukur di M1: klip salah (tingkat salah lolos), chord D, A, E, Em, Dm
 
 # Validasi akurasi M5 (gerbang Task 21)
 
-**Status gerbang: TERBUKA, menunggu rekaman dari HP fisik oleh pemilik proyek.** Belum ada keputusan GO atau NO-GO. Task 22 dan seterusnya tidak dikerjakan sebelum gerbang ini diputuskan (CLAUDE.md: gerbang akurasi tidak boleh dilewati tanpa pemilik proyek).
+**Status gerbang: TERBUKA, menunggu rekaman dari HP fisik oleh pemilik proyek.** Belum ada keputusan GO atau NO-GO. Atas permintaan pemilik proyek (2026-12-06), Task 22-23 (error state dan dokumentasi, tidak bergantung pada akurasi) dikerjakan lebih dulu. Gerbang ini tetap terbuka dan tidak dianggap lolos (CLAUDE.md: gerbang akurasi tidak boleh dilewati tanpa pemilik proyek).
 
 Sumber: plan Task 21, PRD v2 Milestone M5 ("Validasi akurasi diulang dan lolos"), kriteria di bagian M1 di atas.
 
