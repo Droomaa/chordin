@@ -12,7 +12,8 @@
     { "key": "password", "value": "rahasia123" },
     { "key": "freeSongId", "value": "" },
     { "key": "premiumSongId", "value": "" },
-    { "key": "loginAttempt", "value": "0" }
+    { "key": "loginAttempt", "value": "0" },
+    { "key": "lyricSongId", "value": "" }
   ],
   "event": [
     {
@@ -275,7 +276,13 @@
                   "pm.test('per_page clamped to 50', () => {",
                   "  pm.response.to.have.status(200);",
                   "  pm.expect(pm.response.json().meta.per_page).to.eql(50);",
-                  "});"
+                  "});",
+                  "const lyricSong = pm.response.json().data.find(s => s.popularity_rank === 34);",
+                  "pm.test('has_lyrics on every item; Auld Lang Syne (rank 34) has lyrics', () => {",
+                  "  pm.response.json().data.forEach(s => pm.expect(s).to.have.property('has_lyrics'));",
+                  "  pm.expect(lyricSong.has_lyrics).to.eql(true);",
+                  "});",
+                  "pm.collectionVariables.set('lyricSongId', lyricSong.id);"
                 ]
               }
             }
@@ -347,6 +354,24 @@
             }
           ],
           "request": { "method": "GET", "url": "{{baseUrl}}/songs/999999" }
+        },
+        {
+          "name": "Chord override (user free) -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 PREMIUM_REQUIRED', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().code).to.eql('PREMIUM_REQUIRED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"replacement\": \"Fmaj7\"\n}" }, "url": "{{baseUrl}}/songs/{{lyricSongId}}/chord-overrides/f" }
         }
       ]
     },
@@ -482,6 +507,57 @@
             }
           ],
           "request": { "method": "GET", "url": "{{baseUrl}}/songs/{{premiumSongId}}" }
+        },
+        {
+          "name": "Chord override F -> Fmaj7 (premium)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 overridden chord without catalog data', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.chord).to.eql({ slug: null, name: 'Fmaj7', is_trackable: false, chord_data: null });",
+                  "  pm.expect(data.original).to.eql({ slug: 'f', name: 'F' });",
+                  "  pm.expect(data.is_overridden).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"replacement\": \"Fmaj7\"\n}" }, "url": "{{baseUrl}}/songs/{{lyricSongId}}/chord-overrides/f" }
+        },
+        {
+          "name": "Chord override reset F (premium)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/songs/{{lyricSongId}}/chord-overrides/f" }
+        },
+        {
+          "name": "Chord override reset all (premium)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/songs/{{lyricSongId}}/chord-overrides" }
         },
         {
           "name": "Mock downgrade",

@@ -28,6 +28,11 @@ final class ApiException extends RuntimeException
         return new self('The provided credentials are incorrect.', 'INVALID_CREDENTIALS', 401);
     }
 
+    public static function notFound(): self
+    {
+        return new self('Resource not found.', 'NOT_FOUND', 404);
+    }
+
     public static function premiumRequired(): self
     {
         return new self('A premium subscription is required to access this resource.', 'PREMIUM_REQUIRED', 403);
