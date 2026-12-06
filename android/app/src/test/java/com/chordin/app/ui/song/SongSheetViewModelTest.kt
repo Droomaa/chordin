@@ -21,6 +21,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -124,5 +126,160 @@ class SongSheetViewModelTest {
         vm.onPractice()
 
         assertEquals(SheetEvent.OpenLearn(34), event.await())
+    }
+
+    // --- Ngulik (Task 29) ---
+
+    /** Lagu 34 yang server-nya menerapkan override F -> [fName] bila ada. */
+    private var fName: String? = null
+
+    private fun ngulikSong(id: Long): SongDetailDto {
+        val replaced = fName
+        val fChord = if (replaced == null) ref("f", "F", data = false) else SongChordRefDto(null, replaced, false, null)
+        return lyricSong(id).copy(
+            lyrics = listOf(
+                LyricLineDto(
+                    1, "Verse", "And never brought to mind?",
+                    listOf(LyricChordDto(4, fChord, SongChordOriginalDto("f", "F"), isOverridden = replaced != null)),
+                ),
+            ),
+        )
+    }
+
+    private fun premiumNgulik(): SongSheetViewModel {
+        users.set(User(1, "Sandi", "sandi@chordin.test", isPremium = true))
+        api.onSong = { ngulikSong(it) }
+        return viewModel()
+    }
+
+    private val SongSheetViewModel.content get() = state.value as SheetState.Content
+
+    private fun SheetState.Content.firstChord() = sheet.lines!!.first().chords.first().chord
+
+    @Test
+    fun `premium tap opens editor with current chord name`() {
+        val vm = premiumNgulik()
+
+        vm.onChordTap("f")
+
+        val editor = vm.content.editor!!
+        assertEquals("f", editor.chord.originalSlug)
+        assertEquals("F", editor.draft)
+        assertFalse(editor.canSave)
+        assertNull(editor.error)
+    }
+
+    @Test
+    fun `invalid draft disables save`() {
+        val vm = premiumNgulik()
+        vm.onChordTap("f")
+
+        vm.onDraftChange("H7")
+        assertFalse(vm.content.editor!!.canSave)
+        vm.save()
+        assertTrue(api.overrideCalls.isEmpty())
+
+        vm.onDraftChange("Fmaj7")
+        assertTrue(vm.content.editor!!.canSave)
+    }
+
+    @Test
+    fun `save success replaces sheet and closes editor`() {
+        val vm = premiumNgulik()
+        api.onSaveOverride = { _, _, name ->
+            fName = name
+            com.chordin.app.data.remote.dto.ResolvedChordDto(SongChordRefDto(null, name, false, null), SongChordOriginalDto("f", "F"), true)
+        }
+        vm.onChordTap("f")
+        vm.onDraftChange(" Fmaj7 ")
+
+        vm.save()
+
+        assertEquals(listOf("save:f=Fmaj7"), api.overrideCalls)
+        assertNull(vm.content.editor)
+        assertEquals("Fmaj7", vm.content.firstChord().name)
+        assertTrue(vm.content.firstChord().isOverridden)
+    }
+
+    @Test
+    fun `save validation error stays in editor with server message`() {
+        val vm = premiumNgulik()
+        api.onSaveOverride = { _, _, _ ->
+            throw FakeChordInApi.httpError(
+                422,
+                """{"message":"x","code":"VALIDATION_ERROR","errors":{"replacement":["Nama chord tidak dikenali."]}}""",
+            )
+        }
+        vm.onChordTap("f")
+        vm.onDraftChange("Fmaj7")
+
+        vm.save()
+
+        val editor = vm.content.editor!!
+        assertEquals("Nama chord tidak dikenali.", editor.error)
+        assertFalse(editor.saving)
+        assertEquals("Fmaj7", editor.draft)
+    }
+
+    @Test
+    fun `save premium required emits OpenSubscribe`() = runTest {
+        val vm = premiumNgulik()
+        api.onSaveOverride = { _, _, _ -> throw FakeChordInApi.httpError(403, """{"message":"x","code":"PREMIUM_REQUIRED"}""") }
+        vm.onChordTap("f")
+        vm.onDraftChange("Fmaj7")
+        val event = async { vm.events.first() }
+
+        vm.save()
+
+        assertEquals(SheetEvent.OpenSubscribe, event.await())
+        assertNull(vm.content.editor)
+        assertFalse(vm.content.isPremium)
+        assertEquals(false, users.current.value?.isPremium)
+    }
+
+    @Test
+    fun `reset chord restores original and closes editor`() {
+        fName = "Fmaj7"
+        val vm = premiumNgulik()
+        api.onResetOverride = { _, _ -> fName = null }
+        vm.onChordTap("f")
+        assertEquals("Fmaj7", vm.content.editor!!.draft)
+
+        vm.resetChord()
+
+        assertEquals(listOf("reset:f"), api.overrideCalls)
+        assertNull(vm.content.editor)
+        assertEquals("F", vm.content.firstChord().name)
+        assertFalse(vm.content.firstChord().isOverridden)
+    }
+
+    @Test
+    fun `reset all needs confirmation then reloads sheet`() {
+        fName = "Fmaj7"
+        val vm = premiumNgulik()
+        api.onResetOverrides = { fName = null }
+
+        vm.requestResetAll()
+        assertTrue(vm.content.confirmResetAll)
+        assertTrue(api.overrideCalls.isEmpty())
+
+        vm.confirmResetAll()
+
+        assertEquals(listOf("resetAll"), api.overrideCalls)
+        assertFalse(vm.content.confirmResetAll)
+        assertEquals("F", vm.content.firstChord().name)
+    }
+
+    @Test
+    fun `dismiss reset all keeps overrides`() {
+        fName = "Fmaj7"
+        val vm = premiumNgulik()
+
+        vm.requestResetAll()
+        vm.dismissResetAll()
+
+        assertFalse(vm.content.confirmResetAll)
+        assertTrue(api.overrideCalls.isEmpty())
+        assertEquals("Fmaj7", vm.content.firstChord().name)
     }
 }

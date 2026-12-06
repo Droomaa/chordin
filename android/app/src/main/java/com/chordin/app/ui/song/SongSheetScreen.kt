@@ -45,11 +45,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chordin.app.data.remote.AppError
 import com.chordin.app.domain.SheetChord
 import com.chordin.app.domain.SheetLine
-import com.chordin.app.domain.SongSheet
 import com.chordin.app.ui.common.ErrorView
 import com.chordin.app.ui.common.appErrorText
 import com.chordin.app.ui.components.AppButton
 import com.chordin.app.ui.components.AppIcons
+import com.chordin.app.ui.components.ButtonKind
 import com.chordin.app.ui.components.EmptyCard
 import com.chordin.app.ui.components.Pill
 import com.chordin.app.ui.components.SkeletonBlock
@@ -77,17 +77,54 @@ fun SongSheetRoute(
             }
         }
     }
-    SongSheetScreen(state, onBack, viewModel::retry, viewModel::onPractice, viewModel::onChordTap)
+    val actions = remember(viewModel) {
+        SheetActions(
+            onRetry = viewModel::retry,
+            onPractice = viewModel::onPractice,
+            onChordTap = viewModel::onChordTap,
+            onDraftChange = viewModel::onDraftChange,
+            onSave = viewModel::save,
+            onResetChord = viewModel::resetChord,
+            onDismissEditor = viewModel::dismissEditor,
+            onRequestResetAll = viewModel::requestResetAll,
+            onConfirmResetAll = viewModel::confirmResetAll,
+            onDismissResetAll = viewModel::dismissResetAll,
+        )
+    }
+    SongSheetScreen(state, onBack, actions)
+}
+
+/** Event layar lembar lirik yang naik ke [SongSheetViewModel]. */
+data class SheetActions(
+    val onRetry: () -> Unit,
+    val onPractice: () -> Unit,
+    val onChordTap: (String) -> Unit,
+    val onDraftChange: (String) -> Unit,
+    val onSave: () -> Unit,
+    val onResetChord: () -> Unit,
+    val onDismissEditor: () -> Unit,
+    val onRequestResetAll: () -> Unit,
+    val onConfirmResetAll: () -> Unit,
+    val onDismissResetAll: () -> Unit,
+)
+
+@Composable
+fun SongSheetScreen(state: SheetState, onBack: () -> Unit, actions: SheetActions) {
+    Box(Modifier.fillMaxSize()) {
+        SheetList(state, onBack, actions)
+        if (state is SheetState.Content) {
+            state.editor?.let { editor ->
+                ChordEditSheet(editor, actions.onDraftChange, actions.onSave, actions.onResetChord, actions.onDismissEditor)
+            }
+            if (state.confirmResetAll) {
+                ResetAllDialog(state.resettingAll, state.resetAllError, actions.onDismissResetAll, actions.onConfirmResetAll)
+            }
+        }
+    }
 }
 
 @Composable
-fun SongSheetScreen(
-    state: SheetState,
-    onBack: () -> Unit,
-    onRetry: () -> Unit,
-    onPractice: () -> Unit,
-    onChordTap: (String) -> Unit,
-) {
+private fun SheetList(state: SheetState, onBack: () -> Unit, actions: SheetActions) {
     LazyColumn(
         Modifier.fillMaxSize().background(AppColors.Background).statusBarsPadding().navigationBarsPadding(),
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
@@ -99,7 +136,7 @@ fun SongSheetScreen(
             is SheetState.Error -> item {
                 ErrorView(
                     error = state.error,
-                    onRetry = onRetry,
+                    onRetry = actions.onRetry,
                     title = if (state.error == AppError.NotFound) "Lagu tidak ditemukan" else "Lirik gagal dimuat",
                     message = if (state.error == AppError.NotFound) "Lagu ini tidak ada di daftar." else appErrorText(state.error),
                 )
@@ -107,11 +144,11 @@ fun SongSheetScreen(
             SheetState.NoLyrics -> item {
                 EmptyCard("Lagu ini belum punya lirik. Kamu tetap bisa latihan chord-nya dengan kamera.")
                 Spacer(Modifier.height(20.dp))
-                AppButton("Latih chord lagu ini", onPractice, icon = AppIcons.Camera)
+                AppButton("Latih chord lagu ini", actions.onPractice, icon = AppIcons.Camera)
             }
             is SheetState.Content -> {
-                item { SheetHeader(state.sheet, state.isPremium, onPractice) }
-                items(state.sheet.lines.orEmpty(), key = { it.lineNo }) { line -> LyricLine(line, onChordTap) }
+                item { SheetHeader(state, actions) }
+                items(state.sheet.lines.orEmpty(), key = { it.lineNo }) { line -> LyricLine(line, actions.onChordTap) }
                 item { Spacer(Modifier.height(32.dp)) }
             }
         }
@@ -129,7 +166,8 @@ private fun SheetSkeleton() {
 }
 
 @Composable
-private fun SheetHeader(sheet: SongSheet, isPremium: Boolean, onPractice: () -> Unit) {
+private fun SheetHeader(state: SheetState.Content, actions: SheetActions) {
+    val sheet = state.sheet
     Text(
         sheet.title,
         style = textStyle(30, FontWeight.ExtraBold, lineHeight = 36),
@@ -141,10 +179,14 @@ private fun SheetHeader(sheet: SongSheet, isPremium: Boolean, onPractice: () -> 
         if (sheet.capo > 0) Pill("Capo ${sheet.capo}", color = AppColors.PurpleSoft)
     }
     Spacer(Modifier.height(16.dp))
-    AppButton("Latih chord lagu ini", onPractice, icon = AppIcons.Camera)
+    AppButton("Latih chord lagu ini", actions.onPractice, icon = AppIcons.Camera)
+    if (state.isPremium && state.hasOverrides) {
+        Spacer(Modifier.height(10.dp))
+        AppButton(NgulikLabels.RESET_ALL, actions.onRequestResetAll, kind = ButtonKind.Secondary, icon = AppIcons.Replay, textSize = 16)
+    }
     Spacer(Modifier.height(12.dp))
     Text(
-        if (isPremium) "Ketuk chord untuk menggantinya dengan versimu." else "Ngulik chord khusus anggota Plus. Ketuk chord untuk lihat caranya.",
+        if (state.isPremium) "Ketuk chord untuk menggantinya dengan versimu." else "Ngulik chord khusus anggota Plus. Ketuk chord untuk lihat caranya.",
         style = textStyle(13, color = AppColors.Muted, lineHeight = 18),
     )
     Spacer(Modifier.height(12.dp))

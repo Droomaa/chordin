@@ -27,6 +27,6 @@ class SubscribeLabelsTest {
             listOf("Chord original", "Ngulik chord", "Tablatur", "Request Lagu"),
             SubscribeBenefits.map { it.title },
         )
-        assertEquals(listOf(false, true, true, true), SubscribeBenefits.map { it.comingSoon })
+        assertEquals(listOf(false, false, true, true), SubscribeBenefits.map { it.comingSoon })
     }
 }
