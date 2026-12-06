@@ -1,204 +1,182 @@
-# ChordIn — Setup dari nol (Windows 10 + Laragon)
+# ChordIn: setup lingkungan lokal (Windows 10 + Laragon)
 
-Urutan: **A** instalasi → **B** scaffold backend → **C** database → **D** verifikasi → **E** Android.
-Jalankan perintah di **Laragon Terminal** (Menu → Terminal), bukan CMD biasa, supaya `php`, `composer`, `git`, `mysql` ada di PATH.
+Panduan ini menjalankan repo yang sudah ada sampai aplikasi Android terhubung ke API lokal. Urutannya **A** prasyarat → **B** backend → **C** jaringan → **D** Android → **E** perangkat uji. Jalankan perintah dari **Laragon Terminal** (Menu → Terminal) supaya `php`, `composer`, `mysql`, dan `git` ada di PATH.
+
+Struktur repo: `backend/` (Laravel 13, REST `/api/v1`, Sanctum, Pest), `android/` (Kotlin, Jetpack Compose, Hilt, CameraX, MediaPipe), dan `docs/` (PRD, plan, koleksi Postman, panduan ini).
 
 ---
 
-## A. Instalasi
+## A. Prasyarat
 
-| App | Cek |
+| Kebutuhan | Cek |
 |---|---|
-| Laragon **Full** | `php -v` → 8.2+ (disarankan 8.3), `composer -V`, `git -v`, `mysql --version` |
-| Android Studio `android-studio-rabbit2-patch1-windows.exe` | Buka sekali, wizard **Standard**, tunggu SDK terunduh |
-| Postman | Login opsional |
-
-Android Studio → **More Actions → SDK Manager**: pasang Android SDK Platform terbaru, Build-Tools, Emulator, Platform-Tools.
-**Device Manager → Create Device**: Pixel + image **x86_64 Google APIs**. Advanced Settings → **Front camera = Webcam0** (tanpa ini MediaPipe tidak melihat tangan).
-
----
-
-## B. Scaffold backend
-
-```bat
-cd C:\laragon\www
-mkdir chordin
-cd chordin
-git init
-composer create-project laravel/laravel backend
-cd backend
-php artisan install:api
-composer require pestphp/pest pestphp/pest-plugin-laravel --dev -W
-vendor\bin\pest --init
-```
-
-Jawab `y` bila Composer menanyakan izin plugin Pest.
-
-### B1. Salin paket file
-Ekstrak `chordin-backend-pack.zip` ke `C:\laragon\www\chordin\`, **gabungkan (merge)** dengan folder yang ada. Isinya:
-
-```
-backend/config/chordin.php
-backend/app/Models/{Chord,Song,SongChord}.php
-backend/app/Rules/ValidChordData.php
-backend/app/Support/ChordDataValidator.php
-backend/database/migrations/2026_11_21_10000{1..4}_*.php
-backend/database/factories/{Chord,Song}Factory.php
-backend/database/seeders/{DatabaseSeeder,ChordSeeder,SongSeeder}.php
-backend/database/seeders/Data/{ChordCatalog,SongCatalog}.php
-backend/tests/Feature/{ConfigTest,SchemaTest,SeederTest}.php
-backend/tests/Unit/ChordDataRuleTest.php
-docs/SETUP.md, .gitignore, snippets/User.php.patch.md
-```
-
-Bila diminta menimpa `DatabaseSeeder.php`: **ya**.
-
-### B2. Empat edit manual
-
-1. **`app/Models/User.php`** → ikuti `snippets/User.php.patch.md`.
-2. **`config/sanctum.php`** → ubah `'expiration' => null,` menjadi `'expiration' => 43200,`.
-3. **`phpunit.xml`** → pastikan di dalam `<php>` ada (hapus komentar bila perlu):
-   ```xml
-   <env name="DB_CONNECTION" value="sqlite"/>
-   <env name="DB_DATABASE" value=":memory:"/>
-   <env name="MOCK_SUBSCRIPTION" value="false"/>
-   ```
-   Baris terakhir mencegah `.env` lokal (`MOCK_SUBSCRIPTION=true`) merusak `ConfigTest`.
-4. **`.env`** dan **`.env.example`** → set seperti ini (di `.env.example` jangan isi rahasia):
-   ```env
-   APP_NAME=ChordIn
-   APP_URL=http://localhost:8000
-
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=chordin
-   DB_USERNAME=root
-   DB_PASSWORD=
-
-   MOCK_SUBSCRIPTION=true
-   ```
-
-`pdo_sqlite` harus aktif untuk tes (aktif di Laragon secara bawaan). Cek: `php -m | findstr sqlite`.
+| Laragon Full dengan PHP 8.2+ dan MySQL | `php -v`, `composer -V`, `mysql --version`, `git -v` |
+| Ekstensi `pdo_sqlite` (untuk tes Pest) | `php -m \| findstr sqlite` |
+| Android Studio dengan Android SDK, Platform-Tools, dan Emulator | SDK Manager di Android Studio |
+| JDK 25 untuk daemon Gradle (`android/gradle/gradle-daemon-jvm.properties`) | JBR bawaan Android Studio terbaru, atau JDK 25 lain |
+| Postman (opsional) | Impor `docs/postman/chordin.postman_collection.json` |
 
 ---
 
-## C. Database
+## B. Backend Laravel
 
-Laragon → **Start All** (Apache/Nginx + MySQL harus hijau). Lalu:
+### B1. Instal dan konfigurasi
 
 ```bat
-mysql -u root -e "CREATE DATABASE chordin CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+cd C:\laragon\www\chordin\backend
+composer install
+copy .env.example .env
+php artisan key:generate
+```
+
+Nilai penting di `.env` (contohnya ada di `.env.example`; jangan menaruh rahasia di `.env.example`):
+
+```env
+APP_ENV=local
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=chordin
+DB_USERNAME=root
+DB_PASSWORD=
+MOCK_SUBSCRIPTION=true
+```
+
+`MOCK_SUBSCRIPTION=true` membuka endpoint `POST /subscription/mock-upgrade` dan `mock-downgrade` untuk demo. Masa berlaku token Sanctum 30 hari (`config/sanctum.php`, `expiration = 43200` menit) sudah diatur di repo.
+
+### B2. Database
+
+Laragon → **Start All** (MySQL harus hijau), lalu:
+
+```bat
+mysql -u root -e "CREATE DATABASE IF NOT EXISTS chordin CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 php artisan migrate:fresh --seed
 ```
 
-Expected: empat migrasi baru + migrasi bawaan sukses, seeder `ChordSeeder`, `SongSeeder` selesai tanpa error.
+`migrate:fresh` menghapus semua tabel di database `chordin` lalu membuatnya ulang. Jangan jalankan terhadap database yang datanya ingin disimpan.
 
-### Skema
+Isi seed:
 
-| Tabel | Kolom penting | Constraint |
-|---|---|---|
-| `users` | + `is_premium` bool default 0, `premium_activated_at` null | email unik (bawaan) |
-| `personal_access_tokens` | bawaan Sanctum | `expires_at` diisi saat login (Task 11) |
-| `chords` | `slug`, `name`, `difficulty` enum(basic,intermediate), `is_trackable`, `chord_data` JSON | `slug` unik, index `difficulty` |
-| `songs` | `title`, `artist`, `popularity_rank`, `is_premium`, `capo`, `tablature` null | `popularity_rank` unik |
-| `song_chords` | `song_id`, `chord_id`, `position`, `variant` enum(simple,original), `label` null | unik (`song_id`,`variant`,`position`); hapus lagu → baris ikut terhapus; chord yang dipakai tidak bisa dihapus |
+| Data | Jumlah |
+|---|---|
+| Chord | 12: Basic C, G, D, A, E, Am, Em, Dm; Intermediate G7, C7, F, Bm. F dan Bm `is_trackable=false` (barre, belum bisa dilatih dengan kamera) |
+| Lagu | 30, rank 1-30: 20 Free dan 10 Premium. Sebagian lagu sengaja belum punya urutan chord, dan aplikasi menampilkan pesan, bukan crash |
+| Akun demo (hanya `APP_ENV=local`) | `demo@chordin.test` (Free) dan `premium@chordin.test` (Premium), password `password123` |
 
-`song_requests` **tidak dibuat** (F7 = P2, ditunda).
-
-### Isi seed
-
-| Data | Jumlah | Rincian |
-|---|---|---|
-| `chords` | 12 | Basic 8: C G D A E Am Em Dm. Intermediate 4: G7 C7 F Bm. **F dan Bm `is_trackable=false`** (barre) |
-| `songs` | 30 | rank 1–30; 20 free, 10 premium (rank 3, 6, 9, 12, 15, 18, 21, 24, 27, 30) |
-| `song_chords` | 64 baris | 14 lagu punya urutan chord: 10 free (varian `simple`), 4 premium (varian `original`: Let It Be, No Woman No Cry, Hallelujah, Zombie). 16 lagu lain sengaja kosong (konten menyusul; app wajib menampilkan pesan, bukan crash) |
-| `users` | 2 (hanya `APP_ENV=local`) | `demo@chordin.test` (free) dan `premium@chordin.test` (premium), password `password123` |
-
-Verifikasi di HeidiSQL atau `mysql -u root chordin`:
-
-```sql
-SELECT (SELECT COUNT(*) FROM chords)      AS chords,       -- 12
-       (SELECT COUNT(*) FROM songs)       AS songs,        -- 30
-       (SELECT COUNT(*) FROM song_chords) AS song_chords,  -- 64
-       (SELECT COUNT(*) FROM users)       AS users;        -- 2
-
-SELECT slug, is_trackable, JSON_EXTRACT(chord_data,'$.barre') FROM chords WHERE is_trackable = 0;  -- f, bm
-SELECT is_premium, COUNT(*) FROM songs GROUP BY is_premium;  -- 0:20, 1:10
-```
-
----
-
-## D. Verifikasi backend
+### B3. Tes dan server
 
 ```bat
 vendor\bin\pest
-```
-
-Expected: semua hijau (ConfigTest 2, SchemaTest 7, ChordDataRuleTest 11, SeederTest 9 = 29 tes, ditambah `ExampleTest` bawaan Laravel). Lalu:
-
-```bat
 php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-Buka `http://localhost:8000` → halaman Laravel. Izinkan Windows Firewall bila muncul.
+Tes Pest memakai SQLite in-memory (`phpunit.xml`), jadi tidak menyentuh database MySQL. `--host=0.0.0.0` diperlukan agar server terjangkau dari HP di jaringan WiFi; untuk emulator saja, `127.0.0.1` sudah cukup.
 
-Commit pertama:
-
-```bat
-cd ..
-git add .
-git commit -m "chore(backend): scaffold laravel, sanctum, pest; add chord/song schema and seeders"
-```
+Endpoint (`/api/v1`): `POST auth/register`, `POST auth/login` (5 percobaan per menit), `POST auth/logout`, `GET me`, `GET songs`, `GET songs/{id}`, `GET chords`, `GET chords/{slug}`, `POST subscription/mock-upgrade`, `POST subscription/mock-downgrade`. Semua selain register dan login memerlukan `Authorization: Bearer <token>`.
 
 ---
 
-## E. Android (Task 2)
+## C. Jaringan
 
-1. Android Studio → **New Project → Empty Activity** (Compose). Name `ChordIn`, Package `com.chordin.app`, Save location `C:\laragon\www\chordin\android`, **Minimum SDK API 26**, Build configuration **Kotlin DSL**.
-2. `local.properties` (otomatis dibuat; tambahkan satu baris, file ini di-ignore git):
-   ```properties
-   api.base.url=http://10.0.2.2:8000/api/v1/
-   ```
-3. `app/build.gradle.kts` (di atas blok `android {}`):
-   ```kotlin
-   import java.util.Properties
+### C1. Windows Firewall (hanya untuk HP lewat WiFi)
 
-   val localProps = Properties().apply {
-       rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
-   }
-   ```
-   di dalam `android { defaultConfig { ... } }`:
-   ```kotlin
-   buildConfigField(
-       "String", "API_BASE_URL",
-       "\"${localProps.getProperty("api.base.url", "http://10.0.2.2:8000/api/v1/")}\""
-   )
-   ```
-   dan di `android { buildFeatures { buildConfig = true } }`.
-4. `app/src/main/AndroidManifest.xml`: tambahkan `<uses-permission android:name="android.permission.INTERNET" />` (jangan tambahkan `usesCleartextTraffic`).
-5. `app/src/debug/res/xml/network_security_config.xml` (buat folder bila belum ada):
-   ```xml
-   <?xml version="1.0" encoding="utf-8"?>
-   <network-security-config>
-       <domain-config cleartextTrafficPermitted="true">
-           <domain includeSubdomains="false">10.0.2.2</domain>
-           <domain includeSubdomains="false">localhost</domain>
-       </domain-config>
-   </network-security-config>
-   ```
-   `app/src/debug/AndroidManifest.xml`:
-   ```xml
-   <?xml version="1.0" encoding="utf-8"?>
-   <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-       <application android:networkSecurityConfig="@xml/network_security_config" />
-   </manifest>
-   ```
-6. Model MediaPipe → `app/src/main/assets/hand_landmarker.task` (buat folder `assets`):
-   ```bat
-   mkdir android\app\src\main\assets
-   curl -L -o android\app\src\main\assets\hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
-   ```
-7. Jalankan app di emulator → **BUILD SUCCESSFUL**. Dengan `php artisan serve` aktif, buka `http://10.0.2.2:8000` di Chrome emulator → halaman Laravel tampil.
+Izinkan koneksi masuk TCP 8000 pada jaringan **privat**. Jalankan dari terminal Administrator:
 
-**Dependensi** (Hilt, Navigation, CameraX, MediaPipe, Retrofit, dst.) ditambahkan setelah kamu mengirim `android/gradle/libs.versions.toml` dan `app/build.gradle.kts` hasil proyek barumu, agar versinya cocok dengan template Android Studio yang kamu pakai.
+```bat
+netsh advfirewall firewall add rule name="ChordIn Laravel 8000" dir=in action=allow protocol=TCP localport=8000 profile=private
+```
+
+Emulator dan HP lewat `adb reverse` tidak memerlukan aturan ini.
+
+### C2. HTTP cleartext hanya di build debug
+
+Android 9 ke atas memblokir HTTP tanpa TLS. Build debug memakai `android/app/src/debug/res/xml/network_security_config.xml`, yang mengizinkan cleartext hanya ke `10.0.2.2` (emulator), `localhost`, dan `127.0.0.1` (HP lewat `adb reverse`). Build release tidak memakai file ini, jadi tetap menolak HTTP.
+
+---
+
+## D. Aplikasi Android
+
+### D1. `local.properties`
+
+File ini tidak di-commit. Android Studio membuat `sdk.dir` otomatis; tambahkan base URL API sesuai perangkat (tabel di bagian E):
+
+```properties
+sdk.dir=C\:\\Users\\<kamu>\\AppData\\Local\\Android\\Sdk
+api.base.url=http://10.0.2.2:8000/api/v1/
+```
+
+Base URL dibaca ke `BuildConfig.API_BASE_URL` saat build. Setelah mengubahnya, build ulang aplikasi. Pada build debug, layar "Gagal terhubung" dan pesan koneksi menampilkan base URL yang sedang dipakai, sehingga alamat yang salah mudah terlihat.
+
+### D2. Model MediaPipe
+
+`android/app/src/main/assets/hand_landmarker.task` sudah ada di repo. Bila hilang, unduh ulang:
+
+```bat
+curl -L -o android\app\src\main\assets\hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
+```
+
+Tanpa file ini aplikasi tidak crash, tetapi layar latihan menampilkan "Pelacak tangan tidak tersedia".
+
+### D3. Build dan tes
+
+```bat
+cd C:\laragon\www\chordin\android
+set JAVA_HOME=C:\Program Files\Android\Android Studio\jbr
+gradlew.bat :app:testDebugUnitTest
+gradlew.bat :app:assembleDebug
+gradlew.bat :app:installDebug
+```
+
+Sesuaikan `JAVA_HOME` dengan lokasi JBR Android Studio (atau JDK 25). Satu kelas tes: `gradlew.bat :app:testDebugUnitTest --tests "com.chordin.app.vision.TrackerEngineTest"`. `ReplayAccuracyTest` di-skip selama `app/src/test/resources/recordings/` belum berisi rekaman (lihat `docs/accuracy-m1.md`).
+
+Build debug memasang dua launcher: **ChordIn** (aplikasi) dan **ChordIn Spike** (layar uji tracker dengan perekam landmark untuk validasi akurasi; tidak ada di build release).
+
+---
+
+## E. Perangkat uji
+
+| Perangkat | `api.base.url` | Langkah tambahan |
+|---|---|---|
+| Emulator | `http://10.0.2.2:8000/api/v1/` | Webcam di AVD (E1) |
+| HP fisik, kabel USB (disarankan) | `http://localhost:8000/api/v1/` | `adb reverse tcp:8000 tcp:8000` setiap kali HP disambungkan |
+| HP fisik, WiFi yang sama dengan PC | `http://<IPv4 PC>:8000/api/v1/` | Firewall (C1) dan izin cleartext untuk IP itu (E3) |
+
+### E1. Emulator dengan webcam
+
+1. Device Manager → Create Device → Pixel dengan system image **x86_64 Google APIs**.
+2. Edit device → Show Advanced Settings → Camera → **Front: Webcam0**. Bila laptop punya beberapa kamera (misalnya kamera virtual DroidCam), cek daftarnya dengan `emulator -webcam-list` lalu jalankan dengan kamera yang benar, misalnya `emulator -avd Pixel_6 -camera-front webcam1`.
+3. Dari emulator, `http://10.0.2.2:8000` adalah alias `localhost` PC.
+
+Di emulator, delegate GPU MediaPipe biasanya gagal (log `GL_INVALID_ENUM`) lalu otomatis pindah ke CPU dengan laju rendah. Ini perilaku yang diketahui, bukan bug. Ukur FPS dan latensi di HP fisik.
+
+### E2. HP fisik lewat kabel (adb reverse)
+
+1. Aktifkan Opsi pengembang → Debugging USB, sambungkan kabel, lalu terima sidik jari RSA.
+2. `adb devices` harus menampilkan HP berstatus `device`.
+3. `adb reverse tcp:8000 tcp:8000`, lalu pasang aplikasi dengan `api.base.url=http://localhost:8000/api/v1/`.
+
+Cara ini tidak bergantung pada WiFi dan firewall. `adb reverse` hilang saat kabel dicabut atau adb di-restart, jadi jalankan lagi bila aplikasi menampilkan "Gagal terhubung".
+
+### E3. HP fisik lewat WiFi
+
+1. Cari IPv4 PC dengan `ipconfig` (adapter WiFi), misalnya `192.168.1.5`.
+2. Pastikan server berjalan dengan `--host=0.0.0.0` dan aturan firewall C1 aktif.
+3. Dari browser HP, buka `http://192.168.1.5:8000`. Halaman Laravel harus tampil.
+4. Tambahkan IP itu ke `network_security_config.xml` debug secara lokal, misalnya `<domain includeSubdomains="false">192.168.1.5</domain>`. Jangan commit perubahan ini karena IP berbeda di tiap jaringan.
+
+---
+
+## F. Masalah umum
+
+| Gejala | Penyebab dan solusi |
+|---|---|
+| "Gagal terhubung ke server" di Splash | Server mati, base URL salah, atau `adb reverse` hilang. Di build debug, base URL tampil di layar; bandingkan dengan tabel E |
+| Login: "Terlalu banyak percobaan, coba lagi sebentar." | Batas 5 percobaan login per menit; tunggu satu menit |
+| Selalu kembali ke Login | Token kedaluwarsa atau dicabut. Masuk lagi |
+| Kamera hitam di emulator | Webcam AVD belum diatur (E1) atau dipakai aplikasi lain |
+| "Pelacak tangan tidak tersedia" | `hand_landmarker.task` hilang (D2) atau ABI perangkat tidak didukung MediaPipe |
+| `mock-upgrade` mengembalikan 404 | `MOCK_SUBSCRIPTION` bukan `true` di `.env`; jalankan `php artisan config:clear` setelah mengubahnya |
+
+## Privasi
+
+Frame kamera tidak pernah dikirim, disimpan, atau dicatat. `LandmarkRecorder` (layar ChordIn Spike) hanya ada di build debug dan hanya menyimpan koordinat landmark ke penyimpanan aplikasi.
