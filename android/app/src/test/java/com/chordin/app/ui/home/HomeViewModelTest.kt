@@ -35,7 +35,8 @@ class HomeViewModelTest {
 
         val state = vm().state.value
 
-        assertEquals(listOf(1 to 30), api.songRequests)
+        // 50 = batas server; lagu berlirik rank 31-35 (P1 F8) harus ikut termuat.
+        assertEquals(listOf(1 to 50), api.songRequests)
         val content = state as HomeState.Content
         assertEquals(listOf(1L, 2L, 3L), content.songs.map { it.id })
         assertEquals(SongSummary(1, "Lagu 1", "Artis", rank = 1, isPremium = true, isLocked = true), content.songs.first())

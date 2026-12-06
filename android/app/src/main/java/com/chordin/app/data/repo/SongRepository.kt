@@ -41,7 +41,8 @@ class SongRepository @Inject constructor(
         }
 
     companion object {
-        const val HOME_PAGE_SIZE = 30
+        /** Satu halaman (P0 tanpa pemuatan lanjutan); 50 = batas server agar lagu berlirik rank 31-35 (F8) ikut tampil. */
+        const val HOME_PAGE_SIZE = 50
     }
 }
 
