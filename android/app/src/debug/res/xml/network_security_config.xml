@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hanya build debug: HTTP cleartext ke server Laravel lokal. Build release tidak memakai file ini. -->
+<!-- Hanya build debug: menimpa config release di src/main dengan izin HTTP cleartext ke server Laravel lokal. -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
         <!-- Emulator: alias host PC. -->

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application
-        android:networkSecurityConfig="@xml/network_security_config">
+    <!-- networkSecurityConfig dideklarasikan di main manifest; resource debug menimpa isinya. -->
+    <application>
         <!-- Layar spike tracker M1, hanya build debug. -->
         <activity
             android:name=".ui.learn.SpikeTrackerActivity"

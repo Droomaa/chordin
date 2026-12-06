@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Build release: tolak HTTP cleartext ke semua host. Eksplisit karena di API 26-27 cleartext aktif secara
+    default bila manifest tidak menunjuk networkSecurityConfig. Source set debug menimpa file ini dengan
+    daftar host server Laravel lokal (src/debug/res/xml/network_security_config.xml).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>
