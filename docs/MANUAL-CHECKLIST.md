@@ -75,6 +75,14 @@ Centang butir yang lulus. Butir yang gagal atau tidak bisa diuji dicatat di bagi
 - [ ] Tema Sistem, Terang, dan Gelap berlaku seketika dan bertahan setelah aplikasi ditutup; nilai awal mengikuti sistem.
 - [ ] *(P1)* Ubah password lewat `PUT /me/password`.
 
+### F8. Lembar lirik dan ngulik chord *(P1)*
+- [ ] Home menampilkan lagu rank 31-35; lagu berlirik yang tidak terkunci membuka lembar lirik, lagu premium untuk user Free membuka Subscribe.
+- [ ] Lembar lirik: label bagian, chord tepat di atas suku kata, bisa di-scroll, tombol **Latih chord lagu ini** membuka mode lagu.
+- [ ] Premium: ketuk F → ganti ke Fmaj7 → semua F berubah dan berpenanda pil kuning; Latih melewati Fmaj7 ("Tidak bisa latihan kamera").
+- [ ] Premium: pengganti dari katalog (mis. C → Am) ikut dilatih kamera.
+- [ ] "Kembalikan ke F" per chord dan "Kembalikan semua chord asli" (dengan konfirmasi; Batal tidak mengubah apa pun).
+- [ ] Free: ketuk chord di lagu free → Subscribe; benefit "Ngulik chord" tanpa tanda "Segera".
+
 ### Penanganan error (PRD)
 - [ ] Model MediaPipe tidak ada → layar "Pelacak tangan tidak tersedia", tanpa crash.
 - [ ] Tidak ada crash selama seluruh demo (`adb logcat -b crash` kosong).
@@ -106,3 +114,11 @@ Suite: Pest 81/81; Android unit 247 tes, 0 gagal, 1 di-skip (`ReplayAccuracyTest
 - Preview ter-mirror dan tombol ganti kamera: butuh pengamatan visual preview (ganti kamera tanpa crash sudah diverifikasi di Task 20).
 - 401 saat aplikasi sudah terbuka (butir kedua token kedaluwarsa), filter Library dan detail F/Bm (diverifikasi di Task 18), larangan Subscribe untuk Premium (diverifikasi di Task 16), dan model MediaPipe hilang.
 - Jalur WiFi HP fisik (tidak ada HP di sesi ini).
+
+### Run 2026-12-06 (P1 F8): emulator Pixel_6, build debug commit `1a7c863`, DB dev hasil `migrate:fresh --seed` Task 24
+
+Suite: Pest 116/116; Android unit 285 tes, 0 gagal, 1 di-skip; `assembleDebug` sukses.
+
+**Lulus:** semua butir F8 di atas (Auld Lang Syne untuk Premium, Amazing Grace untuk Free); 0 crash. Ditemukan dan diperbaiki saat run: Home hanya memuat 30 lagu sehingga lagu rank 31-35 tidak tampil (`77f5bf5`).
+
+**Tidak diuji:** latihan kamera dengan tangan sungguhan pada lagu hasil ngulik (hanya urutan chord lewat UI dump).
