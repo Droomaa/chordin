@@ -2,12 +2,14 @@ package com.chordin.app.data
 
 import com.chordin.app.data.remote.ChordInApi
 import com.chordin.app.data.remote.dto.AuthTokenDto
+import com.chordin.app.data.remote.dto.ChordOverrideRequestDto
 import com.chordin.app.data.remote.dto.ChordDto
 import com.chordin.app.data.remote.dto.DataEnvelope
 import com.chordin.app.data.remote.dto.LoginRequestDto
 import com.chordin.app.data.remote.dto.PageMetaDto
 import com.chordin.app.data.remote.dto.PagedEnvelope
 import com.chordin.app.data.remote.dto.RegisterRequestDto
+import com.chordin.app.data.remote.dto.ResolvedChordDto
 import com.chordin.app.data.remote.dto.SongDetailDto
 import com.chordin.app.data.remote.dto.SongDto
 import com.chordin.app.data.remote.dto.UserDto
@@ -83,6 +85,28 @@ class FakeChordInApi : ChordInApi {
     override suspend fun mockUpgrade(): DataEnvelope<UserDto> {
         mockUpgradeCalls++
         return DataEnvelope(onMockUpgrade())
+    }
+
+    /** Ngulik: tiap panggilan dicatat sebagai "save:<slug>=<nama>", "reset:<slug>", atau "resetAll". */
+    val overrideCalls = mutableListOf<String>()
+    var onSaveOverride: suspend (songId: Long, slug: String, replacement: String) -> ResolvedChordDto =
+        { _, _, _ -> error("saveChordOverride not stubbed") }
+    var onResetOverride: suspend (songId: Long, slug: String) -> Unit = { _, _ -> }
+    var onResetOverrides: suspend (songId: Long) -> Unit = {}
+
+    override suspend fun saveChordOverride(songId: Long, originalSlug: String, body: ChordOverrideRequestDto): DataEnvelope<ResolvedChordDto> {
+        overrideCalls += "save:$originalSlug=${body.replacement}"
+        return DataEnvelope(onSaveOverride(songId, originalSlug, body.replacement))
+    }
+
+    override suspend fun resetChordOverride(songId: Long, originalSlug: String) {
+        overrideCalls += "reset:$originalSlug"
+        onResetOverride(songId, originalSlug)
+    }
+
+    override suspend fun resetChordOverrides(songId: Long) {
+        overrideCalls += "resetAll"
+        onResetOverrides(songId)
     }
 
     companion object {

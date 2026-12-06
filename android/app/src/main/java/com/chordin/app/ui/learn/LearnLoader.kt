@@ -15,9 +15,13 @@ class LearnLoader @Inject constructor(
         val song = api.song(id).data
         PracticeSession(
             title = song.title,
-            chords = song.chords.sortedBy { it.position }.map {
-                PracticeChord(it.chord.slug, it.chord.name, it.chord.isTrackable, it.chord.chordData)
-            },
+            // Chord hasil ngulik tanpa data katalog (mis. Fmaj7) tidak bisa dilatih kamera, jadi dibuang di sini;
+            // pengganti yang cocok katalog sudah membawa slug dan data chord katalog dari server.
+            chords = song.chords.sortedBy { it.position }
+                .filter { it.chord.chordData != null }
+                .map {
+                    PracticeChord(it.chord.slug ?: it.original?.slug.orEmpty(), it.chord.name, it.chord.isTrackable, it.chord.chordData)
+                },
         )
     }
 

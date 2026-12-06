@@ -1,11 +1,13 @@
 package com.chordin.app.data.remote
 
 import com.chordin.app.data.remote.dto.AuthTokenDto
+import com.chordin.app.data.remote.dto.ChordOverrideRequestDto
 import com.chordin.app.data.remote.dto.ChordDto
 import com.chordin.app.data.remote.dto.DataEnvelope
 import com.chordin.app.data.remote.dto.LoginRequestDto
 import com.chordin.app.data.remote.dto.PagedEnvelope
 import com.chordin.app.data.remote.dto.RegisterRequestDto
+import com.chordin.app.data.remote.dto.ResolvedChordDto
 import com.chordin.app.data.remote.dto.SongDetailDto
 import com.chordin.app.data.remote.dto.SongDto
 import com.chordin.app.data.remote.dto.UserDto
@@ -15,13 +17,15 @@ import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
-/** Endpoint P0 REST `/api/v1`. Base URL harus berakhiran `/api/v1/`. Panggil lewat [safeApiCall]. */
+/** Endpoint REST `/api/v1` (P0 dan ngulik P1). Base URL harus berakhiran `/api/v1/`. Panggil lewat [safeApiCall]. */
 interface ChordInApi {
 
     @POST("auth/register")
@@ -46,6 +50,22 @@ interface ChordInApi {
 
     @GET("songs/{id}")
     suspend fun song(@Path("id") id: Long): DataEnvelope<SongDetailDto>
+
+    /** Ngulik (Premium): `slug` selalu chord asli lagu. */
+    @PUT("songs/{id}/chord-overrides/{slug}")
+    suspend fun saveChordOverride(
+        @Path("id") songId: Long,
+        @Path("slug") originalSlug: String,
+        @Body body: ChordOverrideRequestDto,
+    ): DataEnvelope<ResolvedChordDto>
+
+    /** 204 tanpa body; idempoten. */
+    @DELETE("songs/{id}/chord-overrides/{slug}")
+    suspend fun resetChordOverride(@Path("id") songId: Long, @Path("slug") originalSlug: String)
+
+    /** 204 tanpa body; idempoten. */
+    @DELETE("songs/{id}/chord-overrides")
+    suspend fun resetChordOverrides(@Path("id") songId: Long)
 
     /** `difficulty` null berarti semua chord. */
     @GET("chords")

@@ -8,4 +8,6 @@ data class SongSummary(
     val rank: Int,
     val isPremium: Boolean,
     val isLocked: Boolean,
+    /** P1 F8: lagu punya lembar lirik. */
+    val hasLyrics: Boolean = false,
 )
