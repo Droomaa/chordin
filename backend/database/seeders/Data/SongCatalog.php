@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders\Data;
 
 /**
- * 30 lagu MVP. popularity_rank adalah urutan tampil untuk demo, bukan peringkat tangga lagu resmi.
+ * 35 lagu MVP (rank 31-35 berlirik, P1 F8). popularity_rank adalah urutan tampil untuk demo, bukan peringkat tangga lagu resmi.
  * Lagu free memakai varian "simple", lagu premium memakai varian "original" (boleh memuat chord barre).
  * progression = daftar slug chord berurutan (posisi mulai 1), null = belum ada urutan chord (konten menyusul).
  *
@@ -49,6 +49,13 @@ final class SongCatalog
             self::song(28, 'Jolene', 'Dolly Parton', false, 0),
             self::song(29, 'Redemption Song', 'Bob Marley & The Wailers', false, 0),
             self::song(30, 'Hey Jude', 'The Beatles', true, 0),
+
+            // P1 F8: lagu public domain berlirik (LyricCatalog). Progresi = urutan chord verse pertama.
+            self::song(31, 'Amazing Grace', 'John Newton', false, 0, ['g', 'g7', 'c', 'g', 'd', 'g', 'c', 'g', 'd', 'g']),
+            self::song(32, 'Oh! Susanna', 'Stephen Foster', false, 0, ['c', 'g', 'c', 'g7', 'c', 'g', 'c', 'g7', 'c']),
+            self::song(33, 'Red River Valley', 'Lagu rakyat Amerika', false, 0, ['d', 'a', 'd', 'g', 'd', 'a', 'd']),
+            self::song(34, 'Auld Lang Syne', 'Robert Burns', true, 0, ['c', 'g7', 'c', 'f', 'c', 'g7', 'c', 'f', 'g7', 'c']),
+            self::song(35, 'Home on the Range', 'Brewster M. Higley', true, 0, ['g', 'g7', 'c', 'g', 'a', 'd', 'g', 'g7', 'c', 'g', 'd', 'g', 'd', 'g', 'em', 'a', 'd']),
         ];
     }
 

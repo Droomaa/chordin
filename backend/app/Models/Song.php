@@ -39,6 +39,12 @@ class Song extends Model
         return $this->hasMany(SongChord::class);
     }
 
+    /** @return HasMany<SongLyricLine, $this> */
+    public function lyricLines(): HasMany
+    {
+        return $this->hasMany(SongLyricLine::class)->orderBy('line_no');
+    }
+
     /** Satu-satunya aturan entitlement: lagu premium terkunci bagi user non-premium. */
     public function isLockedFor(User $user): bool
     {

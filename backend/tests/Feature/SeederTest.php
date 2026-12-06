@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Models\Chord;
 use App\Models\Song;
 use App\Models\SongChord;
+use App\Models\SongLyricChord;
+use App\Models\SongLyricLine;
 use App\Support\ChordDataValidator;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,11 +44,11 @@ it('never marks a barre chord as trackable', function () {
     expect($offenders)->toBe([]);
 });
 
-it('seeds thirty songs with ranks one to thirty', function () {
-    expect(Song::count())->toBe(30)
-        ->and(Song::orderBy('popularity_rank')->pluck('popularity_rank')->all())->toBe(range(1, 30))
-        ->and(Song::where('is_premium', false)->count())->toBe(20)
-        ->and(Song::where('is_premium', true)->count())->toBe(10);
+it('seeds thirty five songs with ranks one to thirty five', function () {
+    expect(Song::count())->toBe(35)
+        ->and(Song::orderBy('popularity_rank')->pluck('popularity_rank')->all())->toBe(range(1, 35))
+        ->and(Song::where('is_premium', false)->count())->toBe(23)
+        ->and(Song::where('is_premium', true)->count())->toBe(12);
 });
 
 it('gives at least ten songs a progression', function () {
@@ -85,10 +87,14 @@ it('keeps premium tablature empty for now', function () {
 
 it('can be seeded twice without duplicates', function () {
     $songChords = SongChord::count();
+    $lyricLines = SongLyricLine::count();
+    $lyricChords = SongLyricChord::count();
 
     $this->seed(DatabaseSeeder::class);
 
     expect(Chord::count())->toBe(12)
-        ->and(Song::count())->toBe(30)
-        ->and(SongChord::count())->toBe($songChords);
+        ->and(Song::count())->toBe(35)
+        ->and(SongChord::count())->toBe($songChords)
+        ->and(SongLyricLine::count())->toBe($lyricLines)
+        ->and(SongLyricChord::count())->toBe($lyricChords);
 });

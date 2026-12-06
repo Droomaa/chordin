@@ -54,7 +54,7 @@ it('lists twenty songs by rank by default', function () {
             'data' => [['id', 'title', 'artist', 'popularity_rank', 'is_premium', 'is_locked']],
             'meta' => ['current_page', 'last_page', 'per_page', 'total'],
         ])
-        ->assertJsonPath('meta', ['current_page' => 1, 'last_page' => 2, 'per_page' => 20, 'total' => 30]);
+        ->assertJsonPath('meta', ['current_page' => 1, 'last_page' => 2, 'per_page' => 20, 'total' => 35]);
 
     expect($response->json('data.*.popularity_rank'))->toBe(range(1, 20))
         ->and($response->json())->not->toHaveKey('links');
@@ -64,7 +64,7 @@ it('returns the second page', function () {
     $response = $this->actingAs(songsUser())->getJson('/api/v1/songs?page=2');
 
     $response->assertOk()->assertJsonPath('meta.current_page', 2);
-    expect($response->json('data.*.popularity_rank'))->toBe(range(21, 30));
+    expect($response->json('data.*.popularity_rank'))->toBe(range(21, 35));
 });
 
 it('per_page 30 returns thirty', function () {
@@ -72,17 +72,17 @@ it('per_page 30 returns thirty', function () {
         ->assertOk()
         ->assertJsonCount(30, 'data')
         ->assertJsonPath('meta.per_page', 30)
-        ->assertJsonPath('meta.last_page', 1);
+        ->assertJsonPath('meta.last_page', 2);
 });
 
 it('per_page 100 is clamped to 50', function () {
-    Song::factory()->count(30)->state(new Sequence(fn (Sequence $s): array => ['popularity_rank' => 31 + $s->index]))->create();
+    Song::factory()->count(30)->state(new Sequence(fn (Sequence $s): array => ['popularity_rank' => 36 + $s->index]))->create();
 
     $this->actingAs(songsUser())->getJson('/api/v1/songs?per_page=100')
         ->assertOk()
         ->assertJsonCount(50, 'data')
         ->assertJsonPath('meta.per_page', 50)
-        ->assertJsonPath('meta.total', 60);
+        ->assertJsonPath('meta.total', 65);
 });
 
 it('per_page abc falls back to 20', function (string $perPage) {
