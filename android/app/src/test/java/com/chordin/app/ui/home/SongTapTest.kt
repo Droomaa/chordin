@@ -22,4 +22,20 @@ class SongTapTest {
     fun `unlocked premium song opens learn`() {
         assertEquals("learn/song/7", SongTap.destination(free.copy(isPremium = true, isLocked = false)))
     }
+
+    @Test
+    fun `unlocked song with lyrics opens sheet`() {
+        assertEquals("song/7/sheet", SongTap.destination(free.copy(hasLyrics = true)))
+        assertEquals("song/7/sheet", SongTap.destination(free.copy(isPremium = true, isLocked = false, hasLyrics = true)))
+    }
+
+    @Test
+    fun `locked song with lyrics opens subscribe`() {
+        assertEquals("subscribe?origin=home", SongTap.destination(free.copy(isPremium = true, isLocked = true, hasLyrics = true)))
+    }
+
+    @Test
+    fun `song without lyrics opens learn as before`() {
+        assertEquals("learn/song/7", SongTap.destination(free.copy(hasLyrics = false)))
+    }
 }

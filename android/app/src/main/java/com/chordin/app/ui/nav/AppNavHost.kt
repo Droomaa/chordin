@@ -21,6 +21,7 @@ import com.chordin.app.ui.learn.LearnRoute
 import com.chordin.app.ui.library.ChordDetailRoute
 import com.chordin.app.ui.library.LibraryRoute
 import com.chordin.app.ui.profile.ProfileRoute
+import com.chordin.app.ui.song.SongSheetRoute
 import com.chordin.app.ui.splash.SplashScreen
 import com.chordin.app.ui.splash.SplashUiState
 import com.chordin.app.ui.splash.SplashViewModel
@@ -91,6 +92,14 @@ fun AppNavHost(app: AppViewModel, navController: NavHostController = rememberNav
         composable(Routes.LEARN_CHORD, arguments = listOf(navArgument(Routes.ARG_SLUG) { type = NavType.StringType })) {
             LearnRoute(onBack = { navController.popBackStack() }, onSubscribe = { navController.openSubscribeAfterRejection() })
         }
+        // Lembar lirik tanpa navbar seperti layar detail; event Subscribe hanya muncul untuk user non-premium.
+        composable(Routes.SONG_SHEET, arguments = listOf(navArgument(Routes.ARG_ID) { type = NavType.LongType })) {
+            SongSheetRoute(
+                onBack = { navController.popBackStack() },
+                onSubscribe = { navController.openSubscribeAfterRejection() },
+                onPractice = { navController.navigate(Routes.learnSong(it)) { launchSingleTop = true } },
+            )
+        }
         composable(Routes.PROFILE) {
             ProfileRoute(
                 onTab = openTab,
@@ -136,8 +145,8 @@ private fun NavHostController.openSubscribe(isPremium: Boolean, origin: String) 
 }
 
 /**
- * Layar Belajar hanya meminta Subscribe setelah server menolak dengan 403 PREMIUM_REQUIRED, jadi user pasti
- * bukan premium walaupun state navbar belum sempat diperbarui.
+ * Layar Belajar dan lembar lirik hanya meminta Subscribe setelah server menolak dengan 403 PREMIUM_REQUIRED
+ * atau saat user Free mengetuk chord, jadi user pasti bukan premium walaupun state navbar belum diperbarui.
  */
 private fun NavHostController.openSubscribeAfterRejection() = openSubscribe(isPremium = false, origin = Routes.HOME)
 

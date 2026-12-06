@@ -20,6 +20,10 @@ object Routes {
 
     fun learnChord(slug: String): String = "learn/chord/$slug"
 
+    const val SONG_SHEET = "song/{id}/sheet"
+
+    fun songSheet(id: Long): String = "song/$id/sheet"
+
     const val CHORD_DETAIL = "library/{slug}"
 
     fun chordDetail(slug: String): String = "library/$slug"
