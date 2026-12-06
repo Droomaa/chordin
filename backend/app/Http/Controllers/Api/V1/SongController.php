@@ -23,6 +23,8 @@ final class SongController extends Controller
 
     public function show(Request $request, Song $song): SongDetailResource
     {
-        return new SongDetailResource($this->songs->detailFor($song, $request->user()));
+        $user = $request->user();
+
+        return new SongDetailResource($this->songs->detailFor($song, $user), $this->songs->overridesFor($song, $user));
     }
 }

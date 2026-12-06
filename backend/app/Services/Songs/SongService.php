@@ -16,12 +16,14 @@ final class SongService
     public function paginate(int $perPage): LengthAwarePaginator
     {
         return Song::query()
+            ->withExists('lyricLines')
             ->orderBy('popularity_rank')
             ->paginate($perPage);
     }
 
     /**
-     * Mengembalikan lagu dengan progresi varian yang berhak diterima user, urut `position`.
+     * Mengembalikan lagu dengan progresi varian yang berhak diterima user (urut `position`) dan lembar liriknya.
+     * Chord lirik memakai varian yang sama dengan progresi (dijamin seeder).
      *
      * @throws ApiException 403 PREMIUM_REQUIRED bila lagu premium dan user belum premium.
      */
@@ -36,6 +38,13 @@ final class SongService
                 ->where('variant', $song->chordVariant())
                 ->orderBy('position')
                 ->with('chord'),
+            'lyricLines.chords.chord',
         ]);
+    }
+
+    /** Override ngulik yang berlaku untuk user pada lagu ini (kosong bila user tidak premium). */
+    public function overridesFor(Song $song, User $user): ChordOverrideMap
+    {
+        return ChordOverrideMap::for($user, $song);
     }
 }

@@ -128,6 +128,8 @@ it('free song detail returns simple chords in position order', function () {
                 'is_trackable' => true,
                 'chord_data' => Chord::query()->where('slug', 'c')->first()->chord_data,
             ],
+            'original' => ['slug' => 'c', 'name' => 'C'],
+            'is_overridden' => false,
         ]);
 
     expect($response->json('data.chords.*.position'))->toBe([1, 2, 3])
@@ -190,6 +192,7 @@ it('loads song detail with a constant number of queries', function () {
     DB::enableQueryLog();
     $this->actingAs($user)->getJson("/api/v1/songs/{$song->id}")->assertOk();
 
-    // song binding + song_chords + chords
-    expect(count(DB::getQueryLog()))->toBeLessThanOrEqual(3);
+    // song binding + song_chords + chords + song_lyric_lines (kosong, jadi chord lirik tidak dimuat);
+    // override tidak di-query untuk user free.
+    expect(count(DB::getQueryLog()))->toBeLessThanOrEqual(4);
 });

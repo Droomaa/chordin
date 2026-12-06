@@ -9,10 +9,14 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin Song */
+/**
+ * Item daftar lagu. `lyric_lines_exists` diisi `withExists('lyricLines')` di SongService::paginate.
+ *
+ * @mixin Song
+ */
 final class SongResource extends JsonResource
 {
-    /** @return array{id: int, title: string, artist: string, popularity_rank: int, is_premium: bool, is_locked: bool} */
+    /** @return array{id: int, title: string, artist: string, popularity_rank: int, is_premium: bool, is_locked: bool, has_lyrics: bool} */
     public function toArray(Request $request): array
     {
         /** @var User $user */
@@ -25,6 +29,7 @@ final class SongResource extends JsonResource
             'popularity_rank' => $this->popularity_rank,
             'is_premium' => $this->is_premium,
             'is_locked' => $this->resource->isLockedFor($user),
+            'has_lyrics' => (bool) $this->lyric_lines_exists,
         ];
     }
 }
