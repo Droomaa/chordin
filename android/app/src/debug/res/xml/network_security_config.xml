@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Hanya build debug: HTTP cleartext ke server Laravel lokal. Build release tidak memakai file ini. -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
+        <!-- Emulator: alias host PC. -->
         <domain includeSubdomains="false">10.0.2.2</domain>
+        <!-- HP fisik lewat kabel: adb reverse tcp:8000 tcp:8000. -->
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
     </domain-config>
 </network-security-config>
